@@ -8,6 +8,7 @@ import com.wisekoin.data.model.RegisterRequest
 import com.wisekoin.data.model.UpdateProfileRequest
 import com.wisekoin.data.model.UserResponseDto
 import com.wisekoin.data.remote.NetworkErrorMapper
+import com.wisekoin.util.CredentialRules
 import com.wisekoin.data.repository.AuthRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -129,7 +130,7 @@ class AuthViewModel(
             return
         }
 
-        if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches() && !email.contains("@")) {
+        if (!CredentialRules.isValidEmail(email)) {
             val msg = "Please enter a valid email address."
             _uiState.update { it.copy(loginErrorMessage = msg) }
             onError(msg)
@@ -176,8 +177,17 @@ class AuthViewModel(
         onError: (String) -> Unit
     ) {
         if (_uiState.value.isLoading) return
-        if (username.isBlank() || email.isBlank() || password.isBlank()) {
-            onError("Please enter the required information.")
+        val validationMessage = when {
+            username.isBlank() || email.isBlank() || password.isBlank() ->
+                "Please enter your username, email, and password."
+            !CredentialRules.isValidEmail(email) -> "Please enter a valid email address."
+            !CredentialRules.isStrongPassword(password) ->
+                "Use 8–128 characters with uppercase, lowercase, number, and special characters."
+            else -> null
+        }
+        if (validationMessage != null) {
+            _uiState.update { it.copy(registerErrorMessage = validationMessage) }
+            onError(validationMessage)
             return
         }
         if (!authSubmissionGate.tryStart()) return
@@ -187,7 +197,12 @@ class AuthViewModel(
         viewModelScope.launch {
             try {
                 val response = repository.register(
-                    RegisterRequest(username = username, email = email, password = password, phone = phone)
+                    RegisterRequest(
+                        username = username.trim(),
+                        email = email.trim(),
+                        password = password,
+                        phone = phone.trim()
+                    )
                 )
                 tokenManager.saveTokens(response.accessToken, response.refreshToken)
                 _uiState.update {

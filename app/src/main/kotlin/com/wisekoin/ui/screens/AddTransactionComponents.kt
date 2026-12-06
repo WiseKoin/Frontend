@@ -3,6 +3,7 @@ package com.wisekoin.ui.screens
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
@@ -33,6 +34,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
@@ -81,7 +85,7 @@ internal fun AmountSection(
         modifier = Modifier
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 28.dp)
-            .background(CandyBg, RoundedCornerShape(28.dp))
+            .background(CardSurface, RoundedCornerShape(28.dp))
             .padding(16.dp)
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -111,7 +115,7 @@ internal fun AmountHeader(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        CircularIconButton(Icons.Default.Close, "Close", onClick = onClose)
+        CircularIconButton(Icons.Default.Close, stringResource(R.string.close), onClick = onClose)
         TypeSegmentedSwitcher(
             selectedType = type,
             activeColor = activeColor,
@@ -138,20 +142,26 @@ internal fun TypeSegmentedSwitcher(
     ) {
         listOf("Expense", "Income", "Lend", "Borrow").forEach { item ->
             val isSelected = selectedType == item
+            val label = when (item) {
+                "Income" -> stringResource(R.string.income)
+                "Lend" -> stringResource(R.string.type_lend)
+                "Borrow" -> stringResource(R.string.type_borrow)
+                else -> stringResource(R.string.expense)
+            }
             Box(
                 modifier = Modifier
                     .clip(RoundedCornerShape(20.dp))
                     .background(if (isSelected) activeColor else Color.Transparent)
                     .minimumInteractiveComponentSize()
-                    .clickable(role = Role.RadioButton) { onTypeSelect(item) }
+                    .selectable(selected = isSelected, role = Role.Tab) { onTypeSelect(item) }
                     .padding(horizontal = 12.dp, vertical = 6.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = item,
+                    text = label,
                     fontSize = 12.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) Color.White else TextDark
+                    color = if (isSelected) OnAccent else TextDark
                 )
             }
         }
@@ -199,7 +209,20 @@ internal fun AmountInputDisplay(
                         KeyboardType.Decimal
                     }
                 ),
-                cursorBrush = SolidColor(accentColor)
+                cursorBrush = SolidColor(accentColor),
+                decorationBox = { inner ->
+                    Box(contentAlignment = Alignment.CenterStart) {
+                        if (amount.isEmpty()) {
+                            Text(
+                                "0",
+                                fontSize = 32.sp,
+                                fontWeight = FontWeight.Black,
+                                color = accentColor.copy(alpha = 0.35f)
+                            )
+                        }
+                        inner()
+                    }
+                }
             )
         }
     }
@@ -272,7 +295,7 @@ internal fun LendBorrowFields(
             modifier = Modifier
                 .fillMaxWidth()
                 .neomorphicBox(cornerRadius = 22.dp)
-                .background(CandyBg, RoundedCornerShape(22.dp))
+                .background(CardSurface, RoundedCornerShape(22.dp))
                 .clickable(role = Role.Button) { onDatePickerOpen() }
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
@@ -338,7 +361,7 @@ internal fun CategoryCard(
         modifier = Modifier
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 28.dp)
-            .background(CandyBg, RoundedCornerShape(28.dp))
+            .background(CardSurface, RoundedCornerShape(28.dp))
             .padding(18.dp)
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -489,7 +512,7 @@ internal fun CategoryBackendItemCell(
     val bgModifier = if (isSelected) {
         Modifier.clip(RoundedCornerShape(18.dp)).background(BrandGreenDark)
     } else {
-        Modifier.neomorphicBox(cornerRadius = 18.dp, elevation = 4.dp).background(CandyBg, RoundedCornerShape(18.dp))
+        Modifier.clip(RoundedCornerShape(18.dp)).background(NeoSunkenBg)
     }
 
     Column(
@@ -497,6 +520,7 @@ internal fun CategoryBackendItemCell(
         modifier = Modifier
             .width(68.dp)
             .minimumInteractiveComponentSize()
+            .semantics(mergeDescendants = true) { selected = isSelected }
             .combinedClickable(role = Role.RadioButton, onClick = onClick, onLongClick = onLongClick)
             .padding(vertical = 4.dp)
     ) {
@@ -506,8 +530,8 @@ internal fun CategoryBackendItemCell(
         ) {
             Icon(
                 imageVector = icon,
-                contentDescription = name,
-                tint = if (isSelected) Color.White else TextDark,
+                contentDescription = null,
+                tint = if (isSelected) OnAccent else TextDark,
                 modifier = Modifier.size(24.dp)
             )
         }
@@ -518,7 +542,12 @@ internal fun CategoryBackendItemCell(
             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
             color = if (isSelected) BrandGreenDark else TextLight,
             textAlign = TextAlign.Center,
-            maxLines = 1
+            lineHeight = 13.sp,
+            style = LocalTextStyle.current.copy(
+                hyphens = androidx.compose.ui.text.style.Hyphens.Auto,
+                lineBreak = androidx.compose.ui.text.style.LineBreak.Paragraph
+            ),
+            maxLines = 2
         )
     }
 }
@@ -562,7 +591,7 @@ private fun CreateCategoryDialog(
                             modifier = Modifier
                                 .size(44.dp)
                                 .clip(RoundedCornerShape(12.dp))
-                                .background(if (isSelected) BrandGreenDark else CandyBg)
+                                .background(if (isSelected) BrandGreenDark else NeoSunkenBg)
                                 .minimumInteractiveComponentSize()
                                 .clickable(role = Role.RadioButton) { selectedIconName = iconName }
                                 .padding(8.dp),
@@ -571,7 +600,7 @@ private fun CreateCategoryDialog(
                             Icon(
                                 imageVector = getIconForCategory(iconName),
                                 contentDescription = iconName,
-                                tint = if (isSelected) Color.White else TextDark
+                                tint = if (isSelected) OnAccent else TextDark
                             )
                         }
                     }
@@ -616,14 +645,38 @@ internal fun CommonTransactionFields(
     note: String,
     onNoteChange: (String) -> Unit,
     onWalletSelect: (Long, String) -> Unit,
-    onCreateWallet: () -> Unit
+    onCreateWallet: () -> Unit,
+    isDebt: Boolean = false
 ) {
     var showWalletPicker by remember { mutableStateOf(false) }
-    SelectorItemRow(
+    if (isDebt) {
+        // Recording a debt does not move money, so wallet and time pickers would be ignored.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(R.string.debt_entry_info),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+    } else SelectorItemRow(
         icon = Icons.Outlined.AccountBalanceWallet,
         iconBgColor = MintDark.copy(alpha = 0.35f),
         iconColor = BrandGreenDark,
-        title = "Wallet",
+        title = stringResource(R.string.wallet),
         subtitle = walletName,
         trailingIcon = Icons.Outlined.KeyboardArrowDown,
         onClick = {
@@ -631,81 +684,26 @@ internal fun CommonTransactionFields(
         }
     )
     if (showWalletPicker && (walletOptions.size > 1 || isLoggedIn)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp)
-                .padding(top = 4.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
-        ) {
-            if (isLoggedIn) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 12.dp, vertical = 10.dp)
-                        .clickable(role = Role.Button) {
-                            showWalletPicker = false
-                            onCreateWallet()
-                        },
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(BrandGreenDark.copy(alpha = 0.15f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            Icons.Default.Add,
-                            null,
-                            tint = BrandGreenDark,
-                            modifier = Modifier.size(18.dp)
-                        )
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.add_new_wallet), fontSize = 14.sp, fontWeight = FontWeight.Medium, color = BrandGreenDark)
-                }
-                Spacer(Modifier.height(4.dp))
+        WalletPickerSheet(
+            walletId = walletId,
+            walletOptions = walletOptions,
+            canCreateWallet = isLoggedIn,
+            onDismiss = { showWalletPicker = false },
+            onSelect = { id, name ->
+                onWalletSelect(id, name)
+                showWalletPicker = false
+            },
+            onCreateWallet = {
+                showWalletPicker = false
+                onCreateWallet()
             }
-            walletOptions.forEach { (id, name) ->
-                if (id != walletId) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 12.dp, vertical = 10.dp)
-                            .clickable(role = Role.RadioButton) {
-                                onWalletSelect(id, name)
-                                showWalletPicker = false
-                            },
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(36.dp)
-                                .clip(RoundedCornerShape(10.dp))
-                                .background(MintDark.copy(alpha = 0.2f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                Icons.Outlined.AccountBalanceWallet,
-                                null,
-                                tint = BrandGreenDark,
-                                modifier = Modifier.size(18.dp)
-                            )
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Text(name, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = TextDark)
-                    }
-                }
-            }
-        }
+        )
     }
-    SelectorItemRow(
+    if (!isDebt) SelectorItemRow(
         icon = Icons.Outlined.CalendarToday,
         iconBgColor = LavenderDark.copy(alpha = 0.2f),
         iconColor = LavenderDark,
-        title = "Date & Time",
+        title = stringResource(R.string.date_and_time),
         subtitle = formatDateTime(selectedDateMillis, selectedHour, selectedMinute),
         trailingIcon = Icons.Outlined.AccessTime,
         onClick = onDatePickerOpen
@@ -727,7 +725,7 @@ fun SelectorItemRow(
         modifier = Modifier
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 22.dp)
-            .background(CandyBg, RoundedCornerShape(22.dp))
+            .background(CardSurface, RoundedCornerShape(22.dp))
             .clickable(role = Role.Button) { onClick() }
             .padding(horizontal = 16.dp, vertical = 14.dp)
     ) {
@@ -776,7 +774,7 @@ internal fun NoteInputBox(note: String, onNoteChange: (String) -> Unit) {
             verticalAlignment = Alignment.CenterVertically
         ) {
             Box(
-                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(CandyBg),
+                modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(NeoSunkenBg),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(Icons.Outlined.EditNote, "Note", tint = LavenderDark, modifier = Modifier.size(22.dp))
@@ -854,7 +852,7 @@ internal fun CreateWalletDialog(
                             modifier = Modifier
                                 .weight(1f)
                                 .clip(RoundedCornerShape(10.dp))
-                                .background(if (isSelected) BrandGreenDark else CandyBg)
+                                .background(if (isSelected) BrandGreenDark else NeoSunkenBg)
                                 .minimumInteractiveComponentSize()
                                 .clickable(role = Role.RadioButton) { selectedType = type }
                                 .padding(vertical = 8.dp),
@@ -864,7 +862,7 @@ internal fun CreateWalletDialog(
                                 text = type.replace("_", " "),
                                 fontSize = 11.sp,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                color = if (isSelected) Color.White else TextDark,
+                                color = if (isSelected) OnAccent else TextDark,
                                 textAlign = TextAlign.Center
                             )
                         }
@@ -922,7 +920,7 @@ internal fun CreateWalletDialog(
                 colors = ButtonDefaults.buttonColors(containerColor = BrandGreenDark)
             ) {
                 if (submissionState.isSubmitting) {
-                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = Color.White)
+                    CircularProgressIndicator(modifier = Modifier.size(18.dp), color = OnAccent)
                 } else {
                     Text(stringResource(R.string.create))
                 }
@@ -960,7 +958,7 @@ internal fun QuickToolButton(
     Box(
         modifier = modifier
             .neomorphicBox(cornerRadius = 18.dp, elevation = 4.dp)
-            .background(CandyBg, RoundedCornerShape(18.dp))
+            .background(CardSurface, RoundedCornerShape(18.dp))
             .clickable(role = Role.Button) { onClick() }
             .padding(vertical = 12.dp),
         contentAlignment = Alignment.Center
@@ -979,16 +977,16 @@ internal fun SaveTransactionButton(onClick: () -> Unit, isSubmitting: Boolean) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(56.dp),
         shape = RoundedCornerShape(28.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed, contentColor = Color.White),
+        colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed, contentColor = OnAccent),
         elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
         enabled = !isSubmitting
     ) {
         if (isSubmitting) {
-            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = Color.White)
+            CircularProgressIndicator(modifier = Modifier.size(22.dp), color = OnAccent)
         } else Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Outlined.CheckCircle, null, modifier = Modifier.size(22.dp))
             Spacer(Modifier.width(10.dp))
-            Text(stringResource(R.string.save_transaction), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = Color.White)
+            Text(stringResource(R.string.save_transaction), fontWeight = FontWeight.Bold, fontSize = 17.sp, color = OnAccent)
         }
     }
 }
@@ -1009,7 +1007,7 @@ internal fun CircularIconButton(
             .size(size)
             .neomorphicCircle(shadowColor = Color.Black.copy(alpha = 0.08f), lightColor = Color.White, offset = 2.dp, blur = 4.dp)
             .clip(CircleShape)
-            .background(CandyBg)
+            .background(NeoSunkenBg)
             .clickable(role = Role.Button) { onClick() },
         contentAlignment = Alignment.Center
     ) {
@@ -1153,6 +1151,98 @@ internal fun ScrollableTimeColumn(
                         color = if (isSelected) color else Color.Gray // Thay bằng TextLight của bạn
                     )
                 }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun WalletPickerSheet(
+    walletId: Long?,
+    walletOptions: List<Pair<Long, String>>,
+    canCreateWallet: Boolean,
+    onDismiss: () -> Unit,
+    onSelect: (Long, String) -> Unit,
+    onCreateWallet: () -> Unit
+) {
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+        ) {
+            Text(
+                stringResource(R.string.wallet_picker_title),
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier
+                    .padding(horizontal = 24.dp, vertical = 8.dp)
+                    .semantics { heading() }
+            )
+            walletOptions.forEach { (id, name) ->
+                val selected = id == walletId
+                ListItem(
+                    headlineContent = {
+                        Text(name, style = MaterialTheme.typography.titleSmall)
+                    },
+                    leadingContent = {
+                        Box(
+                            modifier = Modifier
+                                .size(40.dp)
+                                .clip(MaterialTheme.shapes.small)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.AccountBalanceWallet,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
+                    },
+                    trailingContent = {
+                        RadioButton(selected = selected, onClick = null)
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .selectable(selected = selected, role = Role.RadioButton) { onSelect(id, name) }
+                )
+            }
+            if (canCreateWallet) {
+                ListItem(
+                    headlineContent = {
+                        Text(
+                            stringResource(R.string.add_new_wallet),
+                            style = MaterialTheme.typography.titleSmall,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+                    },
+                    leadingContent = {
+                        Box(
+                            modifier = Modifier.size(40.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Default.Add,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary
+                            )
+                        }
+                    },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier
+                        .padding(horizontal = 8.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .clickable(role = Role.Button, onClick = onCreateWallet)
+                )
             }
         }
     }

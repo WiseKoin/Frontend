@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
@@ -75,7 +77,7 @@ internal fun SwipeableDebtItem(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(PrimaryRed)
+                    .background(MaterialTheme.colorScheme.error)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -83,7 +85,7 @@ internal fun SwipeableDebtItem(
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = stringResource(R.string.delete_debt),
-                        tint = Color.White
+                        tint = OnAccent
                     )
                 }
             }
@@ -120,7 +122,7 @@ fun DebtCardItem(
             .neomorphicBox(cornerRadius = 18.dp)
             .clickable(role = Role.Button, onClick = onEdit),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Row(
             modifier = Modifier
@@ -146,7 +148,7 @@ fun DebtCardItem(
                         Icons.Default.ArrowDownward
                     },
                     contentDescription = null,
-                    tint = if (isLent) MintDark else PrimaryRed,
+                    tint = if (isLent) MintDark else ExpenseRed,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -167,7 +169,7 @@ fun DebtCardItem(
                 Text(
                     text = dueDateText,
                     fontSize = 12.sp,
-                    color = if (isOverdue) PrimaryRed else TextLight,
+                    color = if (isOverdue) MaterialTheme.colorScheme.error else TextLight,
                     maxLines = 1
                 )
 
@@ -222,27 +224,20 @@ fun DebtCardItem(
                         }
                     }
                 } else {
-                    Button(
+                    FilledTonalButton(
                         onClick = onPaid,
-                        modifier = Modifier.height(32.dp),
-                        shape = RoundedCornerShape(9.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MintDark
-                        )
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
                     ) {
                         Icon(
                             Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = TextDark,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.paid),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextDark
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
@@ -251,6 +246,7 @@ fun DebtCardItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditDebtDialog(
     debt: DebtResponse,
@@ -272,6 +268,7 @@ internal fun EditDebtDialog(
         )
     }
     var dueDate by rememberSaveable(debt.id) { mutableStateOf(debt.dueDate.orEmpty()) }
+    var showDueDatePicker by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable(debt.id) { mutableStateOf(debt.note.orEmpty()) }
     var validationMessage by rememberSaveable(debt.id) { mutableStateOf<Int?>(null) }
 
@@ -298,7 +295,7 @@ internal fun EditDebtDialog(
                             enabled = !isSubmitting,
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = if (type == option) MintDark.copy(alpha = 0.25f) else Color.Transparent
+                                containerColor = if (type == option) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
                             )
                         ) {
                             Text(
@@ -328,14 +325,63 @@ internal fun EditDebtDialog(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
+                // Read-only field: the date is chosen with a picker instead of typed text.
                 OutlinedTextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it.take(10); validationMessage = null },
+                    value = dueDate.takeIf(String::isNotBlank)?.let { raw ->
+                        runCatching {
+                            java.time.LocalDate.parse(raw).format(
+                                DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                            )
+                        }.getOrDefault(raw)
+                    }.orEmpty(),
+                    onValueChange = {},
+                    readOnly = true,
                     label = { Text(stringResource(R.string.due_date_optional)) },
+                    placeholder = { Text(stringResource(R.string.no_due_date)) },
                     singleLine = true,
                     enabled = !isSubmitting,
+                    trailingIcon = {
+                        Row {
+                            if (dueDate.isNotBlank()) {
+                                IconButton(onClick = { dueDate = ""; validationMessage = null }) {
+                                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.clear_due_date))
+                                }
+                            }
+                            IconButton(onClick = { showDueDatePicker = true }) {
+                                Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.pick_date))
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (showDueDatePicker) {
+                    val pickerState = rememberDatePickerState(
+                        initialSelectedDateMillis = dueDate.takeIf(String::isNotBlank)?.let { raw ->
+                            runCatching {
+                                java.time.LocalDate.parse(raw).toEpochDay() * 86_400_000L
+                            }.getOrNull()
+                        }
+                    )
+                    DatePickerDialog(
+                        onDismissRequest = { showDueDatePicker = false },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pickerState.selectedDateMillis?.let { millis ->
+                                    dueDate = java.time.LocalDate.ofEpochDay(millis / 86_400_000L).toString()
+                                    validationMessage = null
+                                }
+                                showDueDatePicker = false
+                            }) { Text(stringResource(R.string.ok)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDueDatePicker = false }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        }
+                    ) {
+                        DatePicker(state = pickerState)
+                    }
+                }
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },
@@ -519,7 +565,7 @@ internal fun RepayDebtDialog(
                 if (isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = Color.White,
+                        color = OnAccent,
                         strokeWidth = 2.dp
                     )
                 } else {

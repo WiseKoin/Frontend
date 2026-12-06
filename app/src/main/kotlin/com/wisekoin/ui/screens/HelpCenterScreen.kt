@@ -1,5 +1,6 @@
 package com.wisekoin.ui.screens
 
+import com.wisekoin.ui.theme.*
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
@@ -161,7 +162,7 @@ fun HelpCenterScreen(
                             .neomorphicBox(cornerRadius = 28.dp, elevation = 4.dp),
                         shape = RoundedCornerShape(28.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = Color.White.copy(alpha = 0.82f)
+                            containerColor = CardSurface.copy(alpha = 0.82f)
                         )
                     ) {
                         Column(
@@ -290,7 +291,7 @@ fun HelpCenterScreen(
                                     CircularProgressIndicator(
                                         modifier = Modifier.size(22.dp),
                                         strokeWidth = 2.dp,
-                                        color = Color.White
+                                        color = OnAccent
                                     )
                                 } else {
                                     Icon(
@@ -319,7 +320,7 @@ private fun FeedbackHero() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(30.dp),
-        colors = CardDefaults.cardColors(containerColor = BrandGreenDark)
+        colors = CardDefaults.cardColors(containerColor = WiseKoinTheme.heroContainer)
     ) {
         Row(
             modifier = Modifier.padding(22.dp),
@@ -335,7 +336,7 @@ private fun FeedbackHero() {
                 Icon(
                     imageVector = Icons.Default.Forum,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = WiseKoinTheme.onHero,
                     modifier = Modifier.size(30.dp)
                 )
             }
@@ -344,12 +345,12 @@ private fun FeedbackHero() {
                     text = stringResource(R.string.feedback_hero_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = WiseKoinTheme.onHero
                 )
                 Text(
                     text = stringResource(R.string.feedback_hero_description),
                     style = MaterialTheme.typography.bodyMedium,
-                    color = Color.White.copy(alpha = 0.78f)
+                    color = WiseKoinTheme.onHero.copy(alpha = 0.78f)
                 )
             }
         }
@@ -451,7 +452,7 @@ private fun FeedbackPrivacyCard() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.62f))
+        colors = CardDefaults.cardColors(containerColor = CardSurface.copy(alpha = 0.62f))
     ) {
         Row(
             modifier = Modifier.padding(18.dp),

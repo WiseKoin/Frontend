@@ -64,7 +64,7 @@ internal fun ReceiptImageSection(
                 .height(190.dp)
                 .neomorphicBox(cornerRadius = 28.dp, elevation = 5.dp),
             shape = RoundedCornerShape(28.dp),
-            colors = CardDefaults.cardColors(containerColor = CandyBg)
+            colors = CardDefaults.cardColors(containerColor = CardSurface)
         ) {
             if (imageUri != null) {
                 AsyncImage(
@@ -93,7 +93,7 @@ internal fun ReceiptImageSection(
                 .neomorphicBox(cornerRadius = 20.dp, elevation = 4.dp)
                 .minimumInteractiveComponentSize()
                 .clip(RoundedCornerShape(20.dp))
-                .background(Color.White)
+                .background(CardSurface)
                 .clickable(role = Role.Button) { onRetake() }
                 .padding(horizontal = 20.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
@@ -130,7 +130,7 @@ internal fun StoreNameCard(
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 24.dp, elevation = 5.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -208,7 +208,7 @@ internal fun DateAndCategoryRow(
                 .height(115.dp)
                 .neomorphicBox(cornerRadius = 24.dp, elevation = 5.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = CandyBg)
+            colors = CardDefaults.cardColors(containerColor = CardSurface)
         ) {
             Column(
                 modifier = Modifier
@@ -248,7 +248,7 @@ internal fun DateAndCategoryRow(
                 .weight(1.1f)
                 .neomorphicBox(cornerRadius = 24.dp, elevation = 5.dp),
             shape = RoundedCornerShape(24.dp),
-            colors = CardDefaults.cardColors(containerColor = CandyBg)
+            colors = CardDefaults.cardColors(containerColor = CardSurface)
         ) {
             Column(
                 modifier = Modifier
@@ -423,7 +423,7 @@ internal fun TotalAmountCard(
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 24.dp, elevation = 5.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Column(modifier = Modifier.padding(18.dp)) {
             Row(
@@ -510,7 +510,7 @@ internal fun ReceiptFactsCard(
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
@@ -553,7 +553,7 @@ internal fun WalletSelector(
             ) { expanded = !expanded }
             .neomorphicBox(cornerRadius = 22.dp, elevation = 5.dp),
         shape = RoundedCornerShape(22.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Row(
             modifier = Modifier
@@ -659,7 +659,7 @@ internal fun CategoryChip(
             Icon(
                 imageVector = icon,
                 contentDescription = name,
-                tint = if (isSelected) Color.White else TextDark,
+                tint = if (isSelected) OnAccent else TextDark,
                 modifier = Modifier.size(12.dp)
             )
             Spacer(Modifier.width(3.dp))
@@ -667,7 +667,7 @@ internal fun CategoryChip(
                 text = name,
                 fontSize = 10.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else TextDark
+                color = if (isSelected) OnAccent else TextDark
             )
         }
     }
@@ -724,7 +724,7 @@ private fun CreateCategoryDialog(
                             Icon(
                                 imageVector = getIconForCategory(iconName),
                                 contentDescription = iconName,
-                                tint = if (isSelected) Color.White else TextDark
+                                tint = if (isSelected) OnAccent else TextDark
                             )
                         }
                     }

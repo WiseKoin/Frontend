@@ -1,5 +1,6 @@
 package com.wisekoin.ui.screens
 
+import com.wisekoin.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,7 +84,7 @@ fun AccountSecurityScreen(
             color = TextDark
         )
         Card(
-            colors = CardDefaults.cardColors(containerColor = Color.White.copy(alpha = 0.7f)),
+            colors = CardDefaults.cardColors(containerColor = CardSurface.copy(alpha = 0.7f)),
             shape = RoundedCornerShape(20.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -117,7 +118,7 @@ fun AccountSecurityScreen(
         OutlinedButton(
             onClick = onDeleteAccount,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            colors = ButtonDefaults.outlinedButtonColors(contentColor = PrimaryRed)
+            colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error)
         ) {
             Icon(Icons.Default.DeleteForever, contentDescription = null)
             Spacer(Modifier.padding(horizontal = 4.dp))
@@ -154,7 +155,7 @@ private fun LegalLinkButton(
         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
         shape = RoundedCornerShape(18.dp),
         colors = ButtonDefaults.outlinedButtonColors(
-            containerColor = Color.White.copy(alpha = 0.7f),
+            containerColor = CardSurface.copy(alpha = 0.7f),
             contentColor = TextDark
         )
     ) {
@@ -262,13 +263,13 @@ fun DeleteAccountScreen(
 
     SecurityScaffold(title = stringResource(R.string.delete_account), onBack = onBack) {
         Card(
-            colors = CardDefaults.cardColors(containerColor = PrimaryRed.copy(alpha = 0.1f)),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer),
             shape = RoundedCornerShape(18.dp)
         ) {
             Text(
                 stringResource(R.string.delete_account_warning),
                 modifier = Modifier.padding(16.dp),
-                color = PrimaryRed,
+                color = MaterialTheme.colorScheme.onErrorContainer,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -306,7 +307,7 @@ fun DeleteAccountScreen(
             },
             enabled = state.verified && !state.isSubmitting,
             modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-            colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
+            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
         ) {
             Text(stringResource(R.string.delete_account_permanently))
         }
@@ -321,7 +322,7 @@ fun DeleteAccountScreen(
                 Button(
                     onClick = { viewModel.deleteAccount(currentPassword, onAccountDeleted) },
                     enabled = !state.isSubmitting,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (state.isSubmitting) {
                         CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -454,8 +455,4 @@ private fun SecurityScaffold(
 }
 
 private fun isStrongPassword(password: String): Boolean =
-    password.length in 8..128 &&
-        password.any(Char::isUpperCase) &&
-        password.any(Char::isLowerCase) &&
-        password.any(Char::isDigit) &&
-        password.any { !it.isLetterOrDigit() && !it.isWhitespace() }
+    com.wisekoin.util.CredentialRules.isStrongPassword(password)

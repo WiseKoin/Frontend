@@ -1,5 +1,26 @@
 package com.wisekoin.ui.screens
 
+import com.wisekoin.ui.theme.DarkBg
+
+
+import androidx.compose.material.icons.filled.PhotoCamera
+
+import com.wisekoin.ui.components.openAppSettings
+
+import com.wisekoin.ui.components.PermissionRationale
+
+import androidx.lifecycle.compose.LifecycleEventEffect
+
+import androidx.lifecycle.Lifecycle
+
+import androidx.core.view.WindowCompat
+
+import androidx.compose.ui.platform.LocalView
+
+import androidx.compose.runtime.DisposableEffect
+
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
@@ -65,14 +86,12 @@ fun ScanReceiptScreen(
         )
     }
 
+    var cameraPermissionDenied by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasCameraPermission = isGranted
-        if (!isGranted) {
-            Toast.makeText(context, "Please provide camera access to scan receipt.", Toast.LENGTH_SHORT).show()
-            onClose()
-        }
+        cameraPermissionDenied = !isGranted
     }
 
     LaunchedEffect(Unit) {
@@ -81,8 +100,41 @@ fun ScanReceiptScreen(
         }
     }
 
+    // Returning from system settings re-checks the permission.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+            PackageManager.PERMISSION_GRANTED
+        hasCameraPermission = granted
+        if (granted) cameraPermissionDenied = false
+    }
+
+    // The camera screen is always dark, so its status bar icons must be light.
+    val view = LocalView.current
+    DisposableEffect(view) {
+        val window = (view.context as? android.app.Activity)?.window
+        val controller = window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
+    }
+
     if (!hasCameraPermission) {
-        Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+        Box(
+            modifier = Modifier.fillMaxSize().background(DarkBg),
+            contentAlignment = Alignment.Center
+        ) {
+            if (cameraPermissionDenied) {
+                PermissionRationale(
+                    icon = Icons.Default.PhotoCamera,
+                    title = stringResource(AppR.string.camera_permission_title),
+                    message = stringResource(AppR.string.camera_permission_message),
+                    onTryAgain = { permissionLauncher.launch(Manifest.permission.CAMERA) },
+                    onOpenSettings = { context.openAppSettings() },
+                    onClose = onClose,
+                    onDarkBackground = true
+                )
+            }
+        }
         return
     }
 

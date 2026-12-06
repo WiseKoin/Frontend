@@ -3,6 +3,7 @@ package com.wisekoin.viewmodel
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wisekoin.data.model.MonthlyStatsDto
+import com.wisekoin.data.model.TransactionPatchRequest
 import com.wisekoin.data.model.TransactionResponseDto
 import com.wisekoin.data.model.WalletRequest
 import com.wisekoin.data.model.WalletResponseDto
@@ -38,6 +39,8 @@ data class WalletUiState(
     val walletCreationFailed: Boolean = false,
     val deletingWalletId: Long? = null,
     val walletMutationError: String? = null,
+    val mutatingTransactionId: Long? = null,
+    val transactionMutationError: String? = null,
     val currentMonthIncome: BigDecimal = BigDecimal.ZERO,
     val currentMonthExpense: BigDecimal = BigDecimal.ZERO
 )
@@ -54,6 +57,7 @@ class WalletViewModel(
     private var reportRequestId = 0L
     private val walletCreationGate = SubmissionGate()
     private val walletDeletionGate = SubmissionGate()
+    private val transactionMutationGate = SubmissionGate()
 
     fun refreshAll() {
         startRefresh(showLoading = true)
@@ -161,6 +165,67 @@ class WalletViewModel(
             } finally {
                 _uiState.update { it.copy(deletingWalletId = null) }
                 walletDeletionGate.finish()
+            }
+        }
+    }
+
+    /** Updates a transaction's amount and note, then refreshes balances, stats, and lists. */
+    fun updateTransaction(
+        transactionId: Long,
+        amount: BigDecimal,
+        note: String,
+        onSuccess: () -> Unit
+    ) {
+        mutateTransaction(transactionId, onSuccess) {
+            transactionRepository.updateTransaction(
+                transactionId,
+                TransactionPatchRequest(amount = amount, note = note.trim())
+            )
+        }
+    }
+
+    /** Deletes a transaction; the backend reverses its effect on the wallet balance. */
+    fun deleteTransaction(transactionId: Long, onSuccess: () -> Unit) {
+        mutateTransaction(transactionId, onSuccess) {
+            transactionRepository.deleteTransaction(transactionId)
+        }
+    }
+
+    fun clearTransactionMutationError() {
+        _uiState.update { it.copy(transactionMutationError = null) }
+    }
+
+    private fun mutateTransaction(
+        transactionId: Long,
+        onSuccess: () -> Unit,
+        action: suspend () -> Unit
+    ) {
+        if (!transactionMutationGate.tryStart()) return
+        _uiState.update {
+            it.copy(mutatingTransactionId = transactionId, transactionMutationError = null)
+        }
+        viewModelScope.launch {
+            try {
+                action()
+                onSuccess()
+                startRefresh(showLoading = false)
+                val period = _uiState.value.reportPeriod
+                _uiState.update { it.copy(isReportLoading = false) }
+                loadTransactionReport(period)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                _uiState.update {
+                    it.copy(
+                        transactionMutationError = NetworkErrorMapper.message(
+                            error,
+                            "We couldn't update this transaction. Please try again."
+                        )
+                    )
+                }
+            } finally {
+                _uiState.update { it.copy(mutatingTransactionId = null) }
+                transactionMutationGate.finish()
             }
         }
     }

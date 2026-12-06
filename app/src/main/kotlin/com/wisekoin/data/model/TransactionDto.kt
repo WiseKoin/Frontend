@@ -89,3 +89,14 @@ data class GoalInfoDto(
     @SerializedName("name")
     val name: String
 )
+
+/**
+ * Partial update for PATCH /api/transactions/{id}. Null fields are omitted by Gson,
+ * so the backend keeps their current values.
+ */
+data class TransactionPatchRequest(
+    @SerializedName("amount")
+    val amount: BigDecimal? = null,
+    @SerializedName("note")
+    val note: String? = null
+)

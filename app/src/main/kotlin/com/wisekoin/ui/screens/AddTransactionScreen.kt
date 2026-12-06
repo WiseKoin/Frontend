@@ -1,6 +1,6 @@
 package com.wisekoin.ui.screens
 
-import android.widget.Toast
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -22,7 +22,11 @@ import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
@@ -43,7 +47,6 @@ import com.wisekoin.R
 import com.wisekoin.data.model.DebtRequest
 import com.wisekoin.data.model.TransactionRequest
 import com.wisekoin.data.model.WalletRequest
-import com.wisekoin.ui.components.AppTopBar
 import com.wisekoin.ui.components.NetworkErrorBanner
 import com.wisekoin.ui.components.LocalCurrencyCode
 import com.wisekoin.ui.components.formatAmount
@@ -77,16 +80,19 @@ fun AddTransactionScreen(
     transactionEntryViewModel: TransactionEntryViewModel
 ) {
     val currencyCode = LocalCurrencyCode.current
-    var selectedType by remember(initialType) {
+    var selectedType by rememberSaveable(initialType) {
         mutableStateOf(initialType.takeIf { it in listOf("Expense", "Income", "Lend", "Borrow") } ?: "Expense")
     }
-    var amount by remember { mutableStateOf("") }
-    var category by remember { mutableStateOf("") }
-    var selectedCategoryId by remember { mutableStateOf<Long?>(null) }
-    var note by remember { mutableStateOf("") }
+    var amount by rememberSaveable { mutableStateOf("") }
+    var category by rememberSaveable { mutableStateOf("") }
+    var selectedCategoryId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var note by rememberSaveable { mutableStateOf("") }
+    var formError by rememberSaveable { mutableStateOf<Int?>(null) }
+    var serverError by rememberSaveable { mutableStateOf<String?>(null) }
+    var showDiscardDialog by rememberSaveable { mutableStateOf(false) }
 
-    var selectedWalletId by remember { mutableStateOf<Long?>(null) }
-    var selectedWalletName by remember { mutableStateOf("Loading...") }
+    var selectedWalletId by rememberSaveable { mutableStateOf<Long?>(null) }
+    var selectedWalletName by rememberSaveable { mutableStateOf("") }
     var walletOptions by remember { mutableStateOf<List<Pair<Long, String>>>(emptyList()) }
     var showCreateWalletDialog by remember { mutableStateOf(false) }
 
@@ -97,8 +103,8 @@ fun AddTransactionScreen(
     var showTimePicker by remember { mutableStateOf(false) }
     val datePickerState = rememberDatePickerState()
 
-    var counterpartName by remember { mutableStateOf("") }
-    var debtDueDateMillis by remember { mutableStateOf<Long?>(null) }
+    var counterpartName by rememberSaveable { mutableStateOf("") }
+    var debtDueDateMillis by rememberSaveable { mutableStateOf<Long?>(null) }
     var showDebtDueDatePicker by remember { mutableStateOf(false) }
     val debtDatePickerState = rememberDatePickerState()
 
@@ -127,6 +133,40 @@ fun AddTransactionScreen(
         }
     }
 
+    val hasUnsavedInput = amount.isNotBlank() || note.isNotBlank() || counterpartName.isNotBlank()
+    val requestClose = {
+        if (hasUnsavedInput && !transactionEntryState.isSubmitting) showDiscardDialog = true else onClose()
+    }
+    // System back and the close button both confirm before throwing away typed input.
+    BackHandler(enabled = hasUnsavedInput) { requestClose() }
+    // Any edit clears the previous validation message.
+    LaunchedEffect(amount, selectedWalletId, selectedCategoryId, counterpartName, selectedType) {
+        formError = null
+        serverError = null
+    }
+
+    if (showDiscardDialog) {
+        AlertDialog(
+            onDismissRequest = { showDiscardDialog = false },
+            title = { Text(stringResource(R.string.discard_changes_title)) },
+            text = { Text(stringResource(R.string.discard_changes_message)) },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showDiscardDialog = false
+                        onClose()
+                    },
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                ) { Text(stringResource(R.string.discard)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDiscardDialog = false }) {
+                    Text(stringResource(R.string.keep_editing))
+                }
+            }
+        )
+    }
+
     Column(
         modifier = Modifier
             .background(color = CandyBg)
@@ -135,11 +175,7 @@ fun AddTransactionScreen(
             .padding(all = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        AppTopBar(
-            onNotificationClick = {},
-            onProfileClick = onProfileClick
-        )
-        AmountSection(selectedType, { selectedType = it }, amount, { amount = it }, onClose)
+        AmountSection(selectedType, { selectedType = it }, amount, { amount = it }, requestClose)
         MiddleDynamicSection(
             type = selectedType,
             selectedCategory = category,
@@ -180,7 +216,13 @@ fun AddTransactionScreen(
             )
         }
         CommonTransactionFields(
-            walletName = selectedWalletName,
+            walletName = selectedWalletName.ifBlank {
+                if (isLoggedIn && transactionEntryState.wallets.isEmpty()) {
+                    stringResource(R.string.loading)
+                } else {
+                    stringResource(R.string.select_wallet)
+                }
+            },
             walletId = selectedWalletId,
             walletOptions = walletOptions,
             isLoggedIn = isLoggedIn,
@@ -197,7 +239,8 @@ fun AddTransactionScreen(
             },
             onCreateWallet = {
                 showCreateWalletDialog = true
-            }
+            },
+            isDebt = selectedType in listOf("Lend", "Borrow")
         )
         transactionEntryState.walletLoadError?.let { error ->
             Row(
@@ -205,7 +248,7 @@ fun AddTransactionScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(error, color = PrimaryRed, modifier = Modifier.weight(1f))
+                Text(error, color = MaterialTheme.colorScheme.error, modifier = Modifier.weight(1f))
                 TextButton(onClick = transactionEntryViewModel::loadWallets) {
                     Text(stringResource(R.string.retry))
                 }
@@ -275,24 +318,29 @@ fun AddTransactionScreen(
                 DatePicker(state = debtDatePickerState)
             }
         }
-        QuickToolActions(onVoiceAdd, onScanReceipt)
-        val context = LocalContext.current
+        if (selectedType in listOf("Expense", "Income")) {
+            QuickToolActions(onVoiceAdd, onScanReceipt)
+        }
+        val errorText = formError?.let { stringResource(it) } ?: serverError
+        if (errorText != null) {
+            FormErrorCard(errorText)
+        }
         SaveTransactionButton(
             onClick = {
                 if (!isLoggedIn) {
-                    Toast.makeText(context, "Please log in to save a transaction.", Toast.LENGTH_SHORT).show()
+                    formError = R.string.add_tx_login_required
                 } else if (amount.isBlank()) {
-                    Toast.makeText(context, "Please enter an amount.", Toast.LENGTH_SHORT).show()
-                } else if (selectedWalletId == null) {
-                    Toast.makeText(context, "Please select a wallet.", Toast.LENGTH_SHORT).show()
+                    formError = R.string.add_tx_amount_required
+                } else if (selectedType in listOf("Expense", "Income") && selectedWalletId == null) {
+                    formError = R.string.add_tx_wallet_required
                 } else if (selectedType in listOf("Expense", "Income") && selectedCategoryId == null) {
-                    Toast.makeText(context, "Please select a category.", Toast.LENGTH_SHORT).show()
+                    formError = R.string.add_tx_category_required
                 } else if (selectedType !in listOf("Expense", "Income")) {
                     val parsedAmount = MoneyFormatter.parse(amount, currencyCode)
                     if (parsedAmount == null || parsedAmount <= BigDecimal.ZERO) {
-                        Toast.makeText(context, "Please enter a valid amount.", Toast.LENGTH_SHORT).show()
+                        formError = R.string.amount_invalid
                     } else if (counterpartName.isBlank()) {
-                        Toast.makeText(context, "Please enter a name for the other party.", Toast.LENGTH_SHORT).show()
+                        formError = R.string.add_tx_counterparty_required
                     } else {
                         val debtType = if (selectedType == "Lend") "LEND" else "BORROW"
                         val dueDate = debtDueDateMillis?.let {
@@ -307,15 +355,13 @@ fun AddTransactionScreen(
                                 note = if (note.isBlank()) null else note
                             ),
                             onSuccess = { onDebtCreated(debtType) },
-                            onFailure = { message ->
-                                Toast.makeText(context, message, Toast.LENGTH_LONG).show()
-                            }
+                            onFailure = { message -> serverError = message }
                         )
                     }
                 } else {
                     val parsedAmount = MoneyFormatter.parse(amount, currencyCode)
                     if (parsedAmount == null || parsedAmount <= BigDecimal.ZERO) {
-                        Toast.makeText(context, "Please enter a valid amount.", Toast.LENGTH_SHORT).show()
+                        formError = R.string.amount_invalid
                     } else {
                         val backendType = if (selectedType == "Income") "INCOME" else "EXPENSE"
                         transactionEntryViewModel.createTransaction(
@@ -329,12 +375,13 @@ fun AddTransactionScreen(
                             ),
                             onSuccess = onConfirmSuccess,
                             onFailure = { message ->
-                                val safeMessage = if (message.contains("Insufficient", ignoreCase = true)) {
-                                    "Insufficient wallet balance."
+                                if (message.contains("Insufficient", ignoreCase = true) ||
+                                    message.contains("enough", ignoreCase = true)
+                                ) {
+                                    formError = R.string.add_tx_insufficient_balance
                                 } else {
-                                    message
+                                    serverError = message
                                 }
-                                Toast.makeText(context, safeMessage, Toast.LENGTH_LONG).show()
                             }
                         )
                     }
@@ -349,3 +396,30 @@ fun AddTransactionScreen(
 // -------------------------------------------------------------
 // 2. Cụm điều khiển loại giao dịch & Số tiền
 // -------------------------------------------------------------
+
+/** Inline form error announced to screen readers as soon as it appears. */
+@Composable
+internal fun FormErrorCard(message: String, modifier: Modifier = Modifier) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(MaterialTheme.shapes.medium)
+            .background(MaterialTheme.colorScheme.errorContainer)
+            .semantics { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Default.ErrorOutline,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onErrorContainer,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(Modifier.width(10.dp))
+        Text(
+            message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onErrorContainer
+        )
+    }
+}

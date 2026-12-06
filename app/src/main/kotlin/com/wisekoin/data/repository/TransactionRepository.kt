@@ -2,6 +2,7 @@ package com.wisekoin.data.repository
 
 import com.wisekoin.data.model.MonthlyStatsDto
 import com.wisekoin.data.model.PagedTransactionResponse
+import com.wisekoin.data.model.TransactionPatchRequest
 import com.wisekoin.data.model.TransactionRequest
 import com.wisekoin.data.model.TransactionResponseDto
 import com.wisekoin.data.remote.TransactionApiService
@@ -20,6 +21,9 @@ interface TransactionRepository {
         request: TransactionRequest,
         idempotencyKey: String? = null
     ): TransactionResponseDto
+
+    suspend fun updateTransaction(id: Long, request: TransactionPatchRequest): TransactionResponseDto
+    suspend fun deleteTransaction(id: Long)
 }
 
 class NetworkTransactionRepository(
@@ -43,5 +47,15 @@ class NetworkTransactionRepository(
             ?: request.aiExtractionId?.let { "ai-extraction:$it" }
             ?: UUID.randomUUID().toString()
         return api.createTransaction(key, request)
+    }
+
+    override suspend fun updateTransaction(
+        id: Long,
+        request: TransactionPatchRequest
+    ): TransactionResponseDto = api.updateTransaction(id, request)
+
+    override suspend fun deleteTransaction(id: Long) {
+        val response = api.deleteTransaction(id)
+        if (!response.isSuccessful) throw retrofit2.HttpException(response)
     }
 }

@@ -4,6 +4,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Button
@@ -142,8 +143,7 @@ fun WiseKoinApp(
         Screen.Expenses.route,
         Screen.Savings.route,
         Screen.Debt.route,
-        Screen.Profile.route,
-        Screen.AddTransaction.route
+        Screen.Profile.route
     )
 
     if (authUiState.sessionStatus == SessionStatus.RESOLVING ||
@@ -163,6 +163,12 @@ fun WiseKoinApp(
         )
     ) {
         Scaffold(
+            // The camera screen is always dark; match it behind the status bar.
+            containerColor = if (currentRoute == Screen.ScanReceipt.route) {
+                com.wisekoin.ui.theme.DarkBg
+            } else {
+                androidx.compose.material3.MaterialTheme.colorScheme.background
+            },
             bottomBar = {
                 if (showBottomBar) {
                     WiseKoinBottomBar(
@@ -187,7 +193,9 @@ fun WiseKoinApp(
                 } else {
                     Screen.Overview.route
                 },
-                modifier = Modifier.padding(padding)
+                modifier = Modifier
+                    .padding(padding)
+                    .consumeWindowInsets(padding)
             )
         }
     }
@@ -429,7 +437,8 @@ fun WiseKoinNavGraph(
                         launchSingleTop = true
                         restoreState = true
                     }
-                }
+                },
+                onLoginRequired = { navController.navigate(Screen.Login.route) }
             )
         }
 

@@ -1,6 +1,6 @@
 package com.wisekoin.ui.screens
 
-import android.widget.Toast
+import com.wisekoin.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -109,7 +109,7 @@ fun RegisterScreen(
             modifier = Modifier
                 .fillMaxWidth()
                 .neomorphicCardShadow(shape = RoundedCornerShape(32.dp), elevation = 10.dp)
-                .border(3.dp, Color.White.copy(alpha = 0.5f), RoundedCornerShape(32.dp)),
+                .border(3.dp, OnAccent.copy(alpha = 0.5f), RoundedCornerShape(32.dp)),
             shape = RoundedCornerShape(32.dp),
             colors = CardDefaults.cardColors(
                 containerColor = WiseKoinTheme.colors.Surface.copy(alpha = 0.92f)
@@ -138,8 +138,8 @@ fun RegisterScreen(
                     singleLine = true,
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = NeoSunkenBg,
+                        unfocusedContainerColor = NeoSunkenBg,
                         focusedBorderColor = WiseKoinTheme.colors.Primary,
                         unfocusedBorderColor = Color.Transparent
                     ),
@@ -167,8 +167,8 @@ fun RegisterScreen(
                     singleLine = true,
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = NeoSunkenBg,
+                        unfocusedContainerColor = NeoSunkenBg,
                         focusedBorderColor = WiseKoinTheme.colors.Primary,
                         unfocusedBorderColor = Color.Transparent
                     ),
@@ -208,13 +208,19 @@ fun RegisterScreen(
                     singleLine = true,
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = NeoSunkenBg,
+                        unfocusedContainerColor = NeoSunkenBg,
                         focusedBorderColor = WiseKoinTheme.colors.Primary,
                         unfocusedBorderColor = Color.Transparent
                     ),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
+                )
+                Text(
+                    text = stringResource(R.string.password_requirements),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WiseKoinTheme.colors.OnSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 8.dp)
                 )
 
                 Spacer(modifier = Modifier.height(14.dp))
@@ -237,8 +243,8 @@ fun RegisterScreen(
                     singleLine = true,
                     shape = CircleShape,
                     colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = Color.White,
-                        unfocusedContainerColor = Color.White,
+                        focusedContainerColor = NeoSunkenBg,
+                        unfocusedContainerColor = NeoSunkenBg,
                         focusedBorderColor = WiseKoinTheme.colors.Primary,
                         unfocusedBorderColor = Color.Transparent
                     ),
@@ -250,7 +256,7 @@ fun RegisterScreen(
                             password = password,
                             phone = phone,
                             onSuccess = onRegisterSuccess,
-                            onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+                            onError = {} // shown inline from uiState
                         )
                     }),
                     modifier = Modifier.fillMaxWidth()
@@ -331,24 +337,25 @@ fun SubmitRegisterButton(
         enabled = enabledButton,
         modifier = Modifier
             .fillMaxWidth()
-            .height(56.dp)
-            .border(2.dp, Color.White.copy(alpha = 0.4f), CircleShape),
+            .height(56.dp),
         shape = CircleShape,
         colors = ButtonDefaults.buttonColors(
             containerColor = WiseKoinTheme.colors.Primary,
-            contentColor = Color.White
+            contentColor = OnAccent,
+            disabledContainerColor = WiseKoinTheme.colors.Primary,
+            disabledContentColor = OnAccent
         ),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp)
+        elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
     ) {
         if (!enabledButton) {
-            CircularProgressIndicator(color = Color.White, modifier = Modifier.size(24.dp))
+            CircularProgressIndicator(color = OnAccent, modifier = Modifier.size(24.dp))
         } else {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text = stringResource(R.string.sign_up),
-                    fontSize = 20.sp,
+                    fontSize = 18.sp,
                     fontWeight = FontWeight.Black,
-                    color = Color.White
+                    color = OnAccent
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(

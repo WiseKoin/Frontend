@@ -13,22 +13,27 @@ import androidx.compose.material.icons.automirrored.filled.TrendingDown
 import androidx.compose.material.icons.automirrored.filled.TrendingUp
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.Handshake
+import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Payments
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -54,7 +59,12 @@ data class Transaction(
     val amount: String,
     val isExpense: Boolean,
     val time: String,
-    val iconBgColor: Color
+    val iconBgColor: Color,
+    /** Raw values for editing; only plain income/expense entries are editable. */
+    val rawAmount: BigDecimal? = null,
+    val note: String? = null,
+    val editable: Boolean = false,
+    val walletName: String = ""
 )
 
 data class DailyExpense(
@@ -146,7 +156,7 @@ fun WiseKoinTopBar(
                     Icon(
                         Icons.Default.Person,
                         contentDescription = stringResource(R.string.user_avatar),
-                        tint = Color.White
+                        tint = OnAccent
                     )
                 }
                 Spacer(modifier = Modifier.width(12.dp))
@@ -189,7 +199,7 @@ fun WiseKoinTopBar(
     }
 }
 
-// Top Bar: Logo + Name + Profile Button + Notifications
+// Top bar: brand mark on the left, notifications and profile on the right.
 @Composable
 fun AppTopBar(
     onNotificationClick: () -> Unit = {},
@@ -202,76 +212,60 @@ fun AppTopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Logo & Tên WiseKoin
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .background(Color.White.copy(alpha = 0.6f), RoundedCornerShape(20.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp)
-        ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
                 modifier = Modifier
-                    .size(22.dp)
-                    .clip(CircleShape)
-                    .background(Color.White),
-                contentAlignment = Alignment.Center
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(8.dp)
-                        .clip(CircleShape)
-                        .background(BrandGreenDark)
-                )
-            }
-            Spacer(modifier = Modifier.width(8.dp))
-            Text(
-                text = stringResource(R.string.app_name),
-                fontWeight = FontWeight.Bold,
-                fontSize = 16.sp,
-                color = BrandGreenDark
-            )
-        }
-
-        // Cụm icon góc phải: Chuông + Avatar
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(10.dp)
-        ) {
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .neomorphicCircle(
-                        shadowColor = Color.Black.copy(alpha = 0.08f),
-                        lightColor = Color.White,
-                        offset = 2.dp,
-                        blur = 4.dp
-                    )
-                    .clip(CircleShape)
-                    .background(CandyBg)
-                    .clickable(role = Role.Button) { onNotificationClick() },
+                    .size(36.dp)
+                    .clip(RoundedCornerShape(11.dp))
+                    .background(MaterialTheme.colorScheme.primary),
                 contentAlignment = Alignment.Center
             ) {
                 Icon(
-                    imageVector = Icons.Default.NotificationsNone,
-                    contentDescription = stringResource(R.string.notifications),
-                    tint = TextDark,
+                    imageVector = Icons.Outlined.Savings,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(20.dp)
                 )
             }
+            Spacer(modifier = Modifier.width(10.dp))
+            Text(
+                text = stringResource(R.string.app_name),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.ExtraBold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+        }
 
-            Box(
-                modifier = Modifier
-                    .size(48.dp)
-                    .clip(CircleShape)
-                    .background(MintDark.copy(alpha = 0.5f))
-                    .clickable(role = Role.Button) { onProfileClick() },
-                contentAlignment = Alignment.Center
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            FilledTonalIconButton(
+                onClick = onNotificationClick,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                modifier = Modifier.size(48.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Outlined.Notifications,
+                    contentDescription = stringResource(R.string.notifications),
+                    modifier = Modifier.size(22.dp)
+                )
+            }
+            FilledTonalIconButton(
+                onClick = onProfileClick,
+                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                ),
+                modifier = Modifier.size(48.dp)
             ) {
                 Icon(
                     imageVector = Icons.Default.Person,
                     contentDescription = stringResource(R.string.profile),
-                    tint = BrandGreenDark,
-                    modifier = Modifier.size(22.dp)
+                    modifier = Modifier.size(24.dp)
                 )
             }
         }
@@ -285,67 +279,83 @@ fun TotalBalanceCard(
     income: String = "15.2M",
     expense: String = "8.4M"
 ) {
-    Card(
+    val palette = WiseKoinTheme.palette
+    val heroColor = if (palette.isDark) {
+        MaterialTheme.colorScheme.primaryContainer
+    } else {
+        MaterialTheme.colorScheme.primary
+    }
+    val onHero = if (palette.isDark) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onPrimary
+    }
+    val heroGradient = androidx.compose.ui.graphics.Brush.linearGradient(
+        listOf(heroColor, lerp(heroColor, Color.Black, if (palette.isDark) 0.25f else 0.28f))
+    )
+    Box(
         modifier = Modifier
             .fillMaxWidth()
-            .neomorphicBox(cornerRadius = 28.dp),
-        shape = RoundedCornerShape(28.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+            .clip(MaterialTheme.shapes.extraLarge)
+            .background(heroGradient)
+            .semantics(mergeDescendants = true) {}
     ) {
-        Column(
-            modifier = Modifier.padding(24.dp)
-        ) {
+        CompositionLocalProvider(LocalContentColor provides onHero) {
+        Column(modifier = Modifier.padding(horizontal = 22.dp, vertical = 22.dp)) {
             Text(
                 text = stringResource(R.string.total_balance),
-                fontSize = 14.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextLight
+                style = MaterialTheme.typography.labelLarge,
+                color = onHero.copy(alpha = 0.8f)
             )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = balance,
-                fontSize = if (balance.length > 18) 24.sp else 30.sp,
-                fontWeight = FontWeight.Black,
-                color = TextDark,
+                style = MaterialTheme.typography.headlineLarge,
+                fontSize = if (balance.length > 18) 26.sp else 32.sp,
+                lineHeight = 40.sp,
                 maxLines = 1,
                 softWrap = false,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth()
             )
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(18.dp))
 
             BoxWithConstraints(Modifier.fillMaxWidth()) {
-                val stackStatistics = maxWidth < 300.dp || LocalDensity.current.fontScale >= 1.3f
+                val stackStatistics = maxWidth < 260.dp || LocalDensity.current.fontScale >= 1.3f
                 if (stackStatistics) {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         BalanceStatistic(
                             label = stringResource(R.string.income),
                             amount = income,
                             isIncome = true,
+                            onHero = onHero,
                             modifier = Modifier.fillMaxWidth()
                         )
                         BalanceStatistic(
                             label = stringResource(R.string.expense),
                             amount = expense,
                             isIncome = false,
+                            onHero = onHero,
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
                 } else {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         BalanceStatistic(
                             label = stringResource(R.string.income),
                             amount = income,
                             isIncome = true,
+                            onHero = onHero,
                             modifier = Modifier.weight(1f)
                         )
                         BalanceStatistic(
                             label = stringResource(R.string.expense),
                             amount = expense,
                             isIncome = false,
+                            onHero = onHero,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -354,26 +364,35 @@ fun TotalBalanceCard(
         }
     }
 }
+}
 
 @Composable
 fun NetworkErrorBanner(message: String, onRetry: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(containerColor = PrimaryRed.copy(alpha = 0.08f)),
-        shape = RoundedCornerShape(16.dp)
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer,
+            contentColor = MaterialTheme.colorScheme.onErrorContainer
+        ),
+        shape = MaterialTheme.shapes.medium
     ) {
         Row(
-            modifier = Modifier.fillMaxWidth().padding(14.dp),
+            modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            Icon(Icons.Default.ErrorOutline, contentDescription = null, modifier = Modifier.size(20.dp))
             Text(
                 text = message,
-                color = TextDark,
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f)
             )
-            TextButton(onClick = onRetry) {
+            TextButton(
+                onClick = onRetry,
+                colors = ButtonDefaults.textButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onErrorContainer
+                )
+            ) {
                 Text(stringResource(R.string.retry))
             }
         }
@@ -385,41 +404,42 @@ private fun BalanceStatistic(
     label: String,
     amount: String,
     isIncome: Boolean,
+    onHero: Color,
     modifier: Modifier = Modifier
 ) {
-    Row(modifier = modifier, verticalAlignment = Alignment.CenterVertically) {
+    Row(
+        modifier = modifier
+            .clip(MaterialTheme.shapes.medium)
+            .background(onHero.copy(alpha = 0.12f))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
+                .size(32.dp)
                 .clip(CircleShape)
-                .background(
-                    if (isIncome) MintDark.copy(alpha = 0.2f)
-                    else PrimaryRed.copy(alpha = 0.15f)
-                ),
+                .background(onHero.copy(alpha = 0.16f)),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = if (isIncome) {
-                    Icons.AutoMirrored.Filled.TrendingUp
+                    Icons.Default.ArrowDownward
                 } else {
-                    Icons.AutoMirrored.Filled.TrendingDown
+                    Icons.Default.ArrowUpward
                 },
                 contentDescription = null,
-                tint = if (isIncome) Color(0xFF2E7D32) else PrimaryRed,
-                modifier = Modifier.size(20.dp)
+                tint = onHero,
+                modifier = Modifier.size(18.dp)
             )
         }
-        Spacer(modifier = Modifier.width(8.dp))
+        Spacer(modifier = Modifier.width(10.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(label, fontSize = 12.sp, color = TextLight, fontWeight = FontWeight.Medium)
+            Text(label, style = MaterialTheme.typography.labelMedium, color = onHero.copy(alpha = 0.8f))
             Text(
                 text = amount,
-                fontSize = 14.sp,
-                color = TextDark,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
+                style = MaterialTheme.typography.titleSmall,
+                color = onHero,
+                maxLines = 2,
                 modifier = Modifier.fillMaxWidth()
             )
         }
@@ -496,13 +516,10 @@ fun CashFlowCard(
 
     val maxAmount = chartItems.maxOfOrNull { maxOf(it.income, it.expense) } ?: BigDecimal.ONE
 
-    Card(
-        modifier = Modifier
-            .fillMaxWidth()
-            .neomorphicBox(cornerRadius = 24.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
-    ) {
+    val hasData = maxAmount > BigDecimal.ZERO
+    val incomeColor = WiseKoinTheme.palette.income
+    val expenseColor = WiseKoinTheme.palette.expense
+    WiseKoinCard(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(20.dp)) {
             // Header
             Row(
@@ -531,9 +548,9 @@ fun CashFlowCard(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                CashFlowLegend(color = MintDark, label = stringResource(R.string.income))
+                CashFlowLegend(color = incomeColor, label = stringResource(R.string.income))
                 Spacer(Modifier.width(14.dp))
-                CashFlowLegend(color = PrimaryRed, label = stringResource(R.string.expense))
+                CashFlowLegend(color = expenseColor, label = stringResource(R.string.expense))
             }
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -551,7 +568,34 @@ fun CashFlowCard(
                     .height(120.dp)
             }
 
-            Row(
+            if (!hasData) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(120.dp)
+                        .clip(MaterialTheme.shapes.medium)
+                        .background(MaterialTheme.colorScheme.surfaceContainer),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 16.dp)
+                    ) {
+                        Icon(
+                            Icons.Outlined.PieChart,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            stringResource(R.string.cash_flow_empty),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            } else Row(
                 modifier = rowModifier,
                 horizontalArrangement = if (isDaily) Arrangement.spacedBy(10.dp) else Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.Bottom
@@ -576,8 +620,8 @@ fun CashFlowCard(
                             horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
                             verticalAlignment = Alignment.Bottom
                         ) {
-                            CashFlowBar(incomeRatio, MintDark)
-                            CashFlowBar(expenseRatio, PrimaryRed)
+                            CashFlowBar(incomeRatio, incomeColor)
+                            CashFlowBar(expenseRatio, expenseColor)
                         }
 
                         Spacer(modifier = Modifier.height(8.dp))
@@ -627,7 +671,11 @@ private fun chartHeightRatio(amount: BigDecimal, maxAmount: BigDecimal): Float =
     }
 
 @Composable
-fun RecentTransactionsSection(transactions: List<Transaction>, onSeeAll: () -> Unit) {
+fun RecentTransactionsSection(
+    transactions: List<Transaction>,
+    onSeeAll: () -> Unit,
+    onTransactionClick: ((Transaction) -> Unit)? = null
+) {
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -636,232 +684,262 @@ fun RecentTransactionsSection(transactions: List<Transaction>, onSeeAll: () -> U
         ) {
             Text(
                 text = stringResource(R.string.recent_transactions),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
-                color = TextDark
+                style = MaterialTheme.typography.titleLarge,
+                color = MaterialTheme.colorScheme.onBackground,
+                modifier = Modifier.semantics { heading() }
             )
-            TextButton(onClick = onSeeAll) {
-                Text(stringResource(R.string.see_all), color = PrimaryRed, fontWeight = FontWeight.Bold)
+            if (transactions.isNotEmpty()) {
+                TextButton(onClick = onSeeAll) {
+                    Text(stringResource(R.string.see_all))
+                }
             }
         }
+        Spacer(modifier = Modifier.height(8.dp))
 
-        transactions.forEach { transaction ->
-            TransactionRowItem(transaction)
-            Spacer(modifier = Modifier.height(10.dp))
+        if (transactions.isEmpty()) {
+            EmptyStateCard(
+                icon = Icons.Default.ReceiptLong,
+                title = stringResource(R.string.recent_transactions_empty),
+                message = stringResource(R.string.recent_transactions_empty_subtitle)
+            )
+        } else {
+            WiseKoinCard(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(vertical = 6.dp)) {
+                    transactions.forEachIndexed { index, transaction ->
+                        TransactionListRow(
+                            transaction,
+                            onClick = onTransactionClick?.takeIf { transaction.editable }
+                                ?.let { handler -> { handler(transaction) } }
+                        )
+                        if (index < transactions.lastIndex) {
+                            HorizontalDivider(
+                                modifier = Modifier.padding(start = 72.dp, end = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
+                            )
+                        }
+                    }
+                }
+            }
         }
     }
 }
 
+/** Standalone transaction card used by full transaction lists. */
 @Composable
-fun TransactionRowItem(transaction: Transaction) {
-    Card(
+fun TransactionRowItem(transaction: Transaction, onClick: (() -> Unit)? = null) {
+    WiseKoinCard(modifier = Modifier.fillMaxWidth()) {
+        TransactionListRow(transaction, onClick = onClick?.takeIf { transaction.editable })
+    }
+}
+
+/**
+ * One transaction line. The amount is never truncated: the title and subtitle give up
+ * space first so the figure a user is looking for stays fully readable at large text sizes.
+ */
+@Composable
+fun TransactionListRow(transaction: Transaction, onClick: (() -> Unit)? = null) {
+    val palette = WiseKoinTheme.palette
+    val accent = if (transaction.isExpense) palette.expense else palette.income
+    val container = if (transaction.isExpense) palette.expenseContainer else palette.incomeContainer
+    Row(
         modifier = Modifier
             .fillMaxWidth()
-            .neomorphicBox(cornerRadius = 16.dp),
-        shape = RoundedCornerShape(16.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {}
+                }
+            )
+            .padding(horizontal = 16.dp, vertical = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        Row(
+        Box(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .size(42.dp)
+                .clip(MaterialTheme.shapes.small)
+                .background(container),
+            contentAlignment = Alignment.Center
         ) {
-            Row(
-                modifier = Modifier.weight(1f),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    modifier = Modifier
-                        .size(42.dp)
-                        .clip(CircleShape)
-                        .background(transaction.iconBgColor),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        if (transaction.isExpense) Icons.Default.ShoppingCart else Icons.Default.AttachMoney,
-                        contentDescription = null,
-                        tint = TextDark,
-                        modifier = Modifier.size(20.dp)
-                    )
-                }
-                Spacer(modifier = Modifier.width(12.dp))
-                Column(modifier = Modifier.weight(1f)) {
-                    Text(
-                        transaction.title,
-                        fontSize = 15.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = TextDark,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        "${transaction.category} • ${transaction.time}",
-                        fontSize = 12.sp,
-                        color = TextLight,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
+            Icon(
+                if (transaction.isExpense) Icons.Default.ArrowUpward else Icons.Default.ArrowDownward,
+                contentDescription = null,
+                tint = accent,
+                modifier = Modifier.size(20.dp)
+            )
+        }
+        Spacer(modifier = Modifier.width(14.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                transaction.title,
+                style = MaterialTheme.typography.titleSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            val subtitle = if (transaction.category.equals(transaction.title, ignoreCase = true)) {
+                transaction.time
+            } else {
+                "${transaction.category} \u2022 ${transaction.time}"
             }
             Text(
-                transaction.amount,
-                modifier = Modifier
-                    .padding(start = 8.dp)
-                    .widthIn(max = 132.dp),
-                fontSize = 15.sp,
-                fontWeight = FontWeight.Bold,
-                color = if (transaction.isExpense) TextDark else MintDark,
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.End
+                overflow = TextOverflow.Ellipsis
             )
+        }
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            transaction.amount,
+            style = MaterialTheme.typography.titleSmall,
+            color = if (transaction.isExpense) MaterialTheme.colorScheme.onSurface else accent,
+            maxLines = 1,
+            softWrap = false,
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+/** Raised card surface shared by every screen. */
+@Composable
+fun WiseKoinCard(
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    val palette = WiseKoinTheme.palette
+    val shape = MaterialTheme.shapes.large
+    val border = if (palette.isDark) {
+        androidx.compose.foundation.BorderStroke(1.dp, palette.cardBorder)
+    } else {
+        null
+    }
+    val elevation = CardDefaults.cardElevation(defaultElevation = if (palette.isDark) 0.dp else 1.dp)
+    val colors = CardDefaults.cardColors(
+        containerColor = palette.card,
+        contentColor = MaterialTheme.colorScheme.onSurface
+    )
+    if (onClick != null) {
+        Card(onClick = onClick, modifier = modifier, shape = shape, colors = colors, elevation = elevation, border = border, content = content)
+    } else {
+        Card(modifier = modifier, shape = shape, colors = colors, elevation = elevation, border = border, content = content)
+    }
+}
+
+/** Friendly empty state with an icon, a title, a short explanation, and an optional action. */
+@Composable
+fun EmptyStateCard(
+    icon: ImageVector,
+    title: String,
+    message: String,
+    modifier: Modifier = Modifier,
+    actionLabel: String? = null,
+    onAction: (() -> Unit)? = null
+) {
+    WiseKoinCard(modifier = modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 24.dp, vertical = 28.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primaryContainer),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    icon,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                    modifier = Modifier.size(26.dp)
+                )
+            }
+            Spacer(Modifier.height(14.dp))
+            Text(
+                title,
+                style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                message,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+            if (actionLabel != null && onAction != null) {
+                Spacer(Modifier.height(16.dp))
+                Button(onClick = onAction) {
+                    Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(actionLabel)
+                }
+            }
         }
     }
 }
 
 // -------------------------------------------------------------
-// Data class đại diện cho từng tab trong bottom navigation bar
+// Bottom navigation: Material 3 NavigationBar with selection semantics,
+// a pill indicator, and automatic gesture-navigation insets.
 // -------------------------------------------------------------
 private data class NavigationTabItem(
     val route: String,
     val label: String,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val selectedIcon: ImageVector
 )
 
-// -------------------------------------------------------------
-// Hàm chính: WiseKoinBottomNavigation
-// -------------------------------------------------------------
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun WiseKoinBottomBar(
     currentRoute: String,
     onNavigate: (String) -> Unit,
     showFab: Boolean = false
 ) {
-    Surface(
-        modifier = Modifier
-            .fillMaxWidth()
-            .neomorphicBox(cornerRadius = 0.dp),
-        color = CandyBg
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(vertical = 8.dp, horizontal = 12.dp),
-            horizontalArrangement = Arrangement.SpaceAround,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            BottomNavContent(currentRoute, onNavigate, showFab)
-        }
-    }
-}
-
-// -------------------------------------------------------------
-// Điều hướng nội dung hiển thị (4 tab hoặc có kèm nút FAB ở giữa)
-// -------------------------------------------------------------
-@Composable
-private fun BottomNavContent(
-    currentRoute: String,
-    onNavigate: (String) -> Unit,
-    showFab: Boolean
-) {
-    val leftItems = listOf(
-        NavigationTabItem("overview", stringResource(R.string.overview), Icons.Filled.GridView),
-        NavigationTabItem("expenses", stringResource(R.string.expenses), Icons.Outlined.Payments)
+    val items = listOf(
+        NavigationTabItem("overview", stringResource(R.string.overview), Icons.Outlined.Home, Icons.Filled.Home),
+        NavigationTabItem("expenses", stringResource(R.string.expenses), Icons.Outlined.Payments, Icons.Filled.Payments),
+        NavigationTabItem("savings", stringResource(R.string.savings), Icons.Outlined.Savings, Icons.Filled.Savings),
+        NavigationTabItem("debt", stringResource(R.string.debt), Icons.Outlined.Handshake, Icons.Filled.Handshake)
     )
-    val rightItems = listOf(
-        NavigationTabItem("savings", stringResource(R.string.savings), Icons.Outlined.Savings),
-        NavigationTabItem("debt", stringResource(R.string.debt), Icons.Outlined.AccountBalanceWallet)
-    )
-
-    if (showFab) {
-        NavItemsGroup(leftItems, currentRoute, onNavigate)
-        CenterAddFabButton { onNavigate("add_transaction") }
-        NavItemsGroup(rightItems, currentRoute, onNavigate)
-    } else {
-        NavItemsGroup(leftItems + rightItems, currentRoute, onNavigate)
-    }
-}
-
-// -------------------------------------------------------------
-// Render danh sách các nút tab
-// -------------------------------------------------------------
-@Composable
-private fun NavItemsGroup(
-    items: List<NavigationTabItem>,
-    currentRoute: String,
-    onNavigate: (String) -> Unit
-) {
-    items.forEach { item ->
-        BottomNavTabCell(
-            item = item,
-            isSelected = currentRoute.equals(item.route, ignoreCase = true),
-            onClick = { onNavigate(item.route) }
-        )
-    }
-}
-
-// -------------------------------------------------------------
-// Từng item tab đơn lẻ (hiệu ứng pill khi chọn)
-// -------------------------------------------------------------
-@Composable
-private fun BottomNavTabCell(
-    item: NavigationTabItem,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        modifier = Modifier
-            .minimumInteractiveComponentSize()
-            .clip(RoundedCornerShape(14.dp))
-            .semantics { selected = isSelected }
-            .clickable(role = Role.Tab) { onClick() }
-            .padding(horizontal = 6.dp, vertical = 4.dp)
+    NavigationBar(
+        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+        tonalElevation = 0.dp
     ) {
-        Box(
-            modifier = Modifier
-                .clip(RoundedCornerShape(16.dp))
-                .background(if (isSelected) Color.White else Color.Transparent)
-                .padding(horizontal = 18.dp, vertical = 6.dp),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = item.icon,
-                contentDescription = item.label,
-                tint = if (isSelected) PrimaryRed else TextDark,
-                modifier = Modifier.size(20.dp)
+        items.forEach { item ->
+            val selected = currentRoute.equals(item.route, ignoreCase = true)
+            NavigationBarItem(
+                selected = selected,
+                onClick = { if (!selected) onNavigate(item.route) },
+                icon = {
+                    Icon(
+                        imageVector = if (selected) item.selectedIcon else item.icon,
+                        contentDescription = null
+                    )
+                },
+                label = {
+                    Text(
+                        item.label,
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
+                        maxLines = 1
+                    )
+                },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    selectedTextColor = MaterialTheme.colorScheme.onSurface,
+                    indicatorColor = MaterialTheme.colorScheme.primaryContainer,
+                    unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                    unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant
+                )
             )
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            text = item.label,
-            fontSize = 11.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) PrimaryRed else TextDark
-        )
-    }
-}
-
-// -------------------------------------------------------------
-// Nút thêm giao dịch tròn ở giữa (khi showFab = true)
-// -------------------------------------------------------------
-@Composable
-private fun CenterAddFabButton(onClick: () -> Unit) {
-    FloatingActionButton(
-        onClick = onClick,
-        containerColor = PrimaryRed,
-        contentColor = Color.White,
-        shape = CircleShape,
-        modifier = Modifier.size(48.dp),
-        elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 4.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Default.Add,
-            contentDescription = stringResource(R.string.add_transaction),
-            modifier = Modifier.size(24.dp)
-        )
     }
 }

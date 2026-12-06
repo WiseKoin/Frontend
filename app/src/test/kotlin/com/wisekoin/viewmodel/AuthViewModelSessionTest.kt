@@ -37,6 +37,32 @@ class AuthViewModelSessionTest {
         assertNull(viewModel.uiState.value.currentUser)
     }
 
+    @Test
+    fun `register rejects malformed email before calling the server`() {
+        val viewModel = AuthViewModel(FakeAuthRepository(), FakeTokenStore())
+        var reported: String? = null
+
+        viewModel.register("user", "bad-email", "Wise#Koin2026", onSuccess = {}, onError = { reported = it })
+
+        assertEquals("Please enter a valid email address.", reported)
+        assertEquals(reported, viewModel.uiState.value.registerErrorMessage)
+        assertFalse(viewModel.uiState.value.isLoading)
+    }
+
+    @Test
+    fun `register rejects weak password before calling the server`() {
+        val viewModel = AuthViewModel(FakeAuthRepository(), FakeTokenStore())
+        var reported: String? = null
+
+        viewModel.register("user", "user@wisekoin.com", "123", onSuccess = {}, onError = { reported = it })
+
+        assertEquals(
+            "Use 8–128 characters with uppercase, lowercase, number, and special characters.",
+            viewModel.uiState.value.registerErrorMessage
+        )
+        assertEquals(reported, viewModel.uiState.value.registerErrorMessage)
+    }
+
     private class FakeTokenStore(
         private var accessToken: String? = null,
         private var refreshToken: String? = null

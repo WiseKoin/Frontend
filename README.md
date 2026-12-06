@@ -52,6 +52,8 @@ Release builds require `WISEKOIN_API_BASE_URL` to be an HTTPS URL ending in `/`.
 
 Store-distributable builds are signed by Gradle only when all four external signing values are present. The release workflow requires them, materializes the keystore in the runner's temporary directory, builds with R8 and resource shrinking, verifies both signatures, and uploads only the verified artifacts. Keystores and passwords must never be committed.
 
+To ship a version, publish a GitHub Release with a `v`-prefixed tag (for example `gh release create v1.0.0 --generate-notes`). The `Build Android release` workflow runs on the `release: published` event and attaches `WiseKoin-<tag>.apk`, `WiseKoin-<tag>.aab`, and `SHA256SUMS.txt` to that release. Running the workflow manually builds artifacts only, unless you give it a `release_tag`.
+
 ```bash
 # PowerShell example
 $env:WISEKOIN_API_BASE_URL = "https://api.example.com/"

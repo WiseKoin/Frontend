@@ -1,9 +1,10 @@
 name: Build Android release
 
 on:
-  push:
-    tags:
-      - "v*"
+  # Publishing a GitHub Release (from the UI or `gh release create`) builds the
+  # signed APK/AAB and attaches them to that release.
+  release:
+    types: [published]
   workflow_dispatch:
     inputs:
       release_tag:
@@ -55,9 +56,10 @@ jobs:
         shell: bash
         env:
           MANUAL_RELEASE_TAG: ${{ inputs.release_tag }}
+          EVENT_RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |
-          if [[ "${GITHUB_REF_TYPE}" == "tag" ]]; then
-            release_tag="${GITHUB_REF_NAME}"
+          if [[ "${GITHUB_EVENT_NAME}" == "release" ]]; then
+            release_tag="${EVENT_RELEASE_TAG}"
           else
             release_tag="${MANUAL_RELEASE_TAG}"
           fi

@@ -65,11 +65,11 @@ fun BadgeCard(
             .neomorphicBox(
                 cornerRadius = 28.dp,
                 elevation = 4.dp,
-                darkShadowColor = Color(0x66A58BFF),
-                lightShadowColor = Color.White.copy(0.8f),
+                darkShadowColor = Color.Unspecified,
+                lightShadowColor = OnAccent.copy(0.8f),
             )
             .clip(RoundedCornerShape(28.dp))
-            .border(1.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+            .border(1.dp, OnAccent.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
             .neomorphicCardShadow(RoundedCornerShape(28.dp), elevation = 6.dp)
             .clickable(role = Role.Button) { onClick() },
         shape = RoundedCornerShape(28.dp),
@@ -84,8 +84,8 @@ fun BadgeCard(
                 modifier = Modifier
                     .size(48.dp)
                     .neomorphicCircle(
-                        shadowColor = Color(0x66A58BFF),
-                        lightColor = Color.White.copy(0.8f),
+                        shadowColor = Color.Unspecified,
+                        lightColor = OnAccent.copy(0.8f),
                         offset = 4.dp,
                         blur = 4.dp
                     )
@@ -124,11 +124,11 @@ fun PreferenceItem(
             .neomorphicBox(
                 cornerRadius = 28.dp,
                 elevation = 4.dp,
-                darkShadowColor = Color(0x66A58BFF),
-                lightShadowColor = Color.White.copy(0.8f),
+                darkShadowColor = Color.Unspecified,
+                lightShadowColor = OnAccent.copy(0.8f),
             )
             .clip(RoundedCornerShape(28.dp))
-            .border(2.dp, Color.White.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
+            .border(2.dp, OnAccent.copy(alpha = 0.6f), RoundedCornerShape(28.dp))
             .clickable(role = Role.Button) { onClick() },
         shape = RoundedCornerShape(28.dp),
         colors = CardDefaults.cardColors(containerColor = WiseKoinTheme.colors.Surface)
@@ -145,8 +145,8 @@ fun PreferenceItem(
                 modifier = Modifier
                     .size(44.dp)
                     .neomorphicCircle(
-                        shadowColor = Color(0x66A58BFF),
-                        lightColor = Color.White.copy(0.8f),
+                        shadowColor = Color.Unspecified,
+                        lightColor = OnAccent.copy(0.8f),
                         offset = 4.dp,
                         blur = 4.dp
                     )

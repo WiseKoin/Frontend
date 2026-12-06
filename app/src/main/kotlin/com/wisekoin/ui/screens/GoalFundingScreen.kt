@@ -1,5 +1,6 @@
 package com.wisekoin.ui.screens
 
+import com.wisekoin.ui.theme.*
 import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -264,7 +265,7 @@ private fun FundingLoadingBanner() {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
             CircularProgressIndicator(color = PrimaryRed)
@@ -278,14 +279,14 @@ private fun FundingGoalBanner(goal: GoalResponseDto) {
     Card(
         modifier = Modifier.fillMaxWidth().neomorphicBox(cornerRadius = 24.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryRed)
+        colors = CardDefaults.cardColors(containerColor = WiseKoinTheme.heroContainer)
     ) {
         Column(Modifier.padding(20.dp)) {
             Text(
                 goal.name,
                 fontSize = 18.sp,
                 fontWeight = FontWeight.Black,
-                color = Color.White,
+                color = WiseKoinTheme.onHero,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -295,7 +296,7 @@ private fun FundingGoalBanner(goal: GoalResponseDto) {
                     goal.targetAmount.formatCurrency(currencyCode),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = 0.9f),
+                color = WiseKoinTheme.onHero.copy(alpha = 0.9f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )
@@ -303,15 +304,15 @@ private fun FundingGoalBanner(goal: GoalResponseDto) {
             LinearProgressIndicator(
                 progress = { goal.progressPercent.toFloat().div(100f).coerceIn(0f, 1f) },
                 modifier = Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)),
-                color = Color.White,
-                trackColor = Color.White.copy(alpha = 0.25f)
+                color = WiseKoinTheme.onHero,
+                trackColor = WiseKoinTheme.onHero.copy(alpha = 0.25f)
             )
             Spacer(Modifier.height(6.dp))
             Text(
                 stringResource(R.string.goal_progress_percent, goal.progressPercent.toInt()),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
-                color = Color.White.copy(alpha = 0.8f)
+                color = WiseKoinTheme.onHero.copy(alpha = 0.8f)
             )
         }
     }
@@ -461,7 +462,7 @@ private fun FundingNoteField(note: String, onNoteChange: (String) -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
-            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(CandyBg),
+            modifier = Modifier.size(40.dp).clip(RoundedCornerShape(14.dp)).background(NeoSunkenBg),
             contentAlignment = Alignment.Center
         ) {
             Icon(Icons.Outlined.EditNote, stringResource(R.string.note), tint = PrimaryRed)
@@ -487,13 +488,16 @@ private fun FundingSubmitButton(isSubmitting: Boolean, onClick: () -> Unit) {
         onClick = onClick,
         modifier = Modifier.fillMaxWidth().height(52.dp),
         shape = RoundedCornerShape(20.dp),
-        colors = ButtonDefaults.buttonColors(containerColor = MintDark),
+        colors = ButtonDefaults.buttonColors(
+            disabledContainerColor = MaterialTheme.colorScheme.primary,
+            disabledContentColor = MaterialTheme.colorScheme.onPrimary
+        ),
         enabled = !isSubmitting
     ) {
         if (isSubmitting) {
-            CircularProgressIndicator(Modifier.size(20.dp), color = TextDark)
+            CircularProgressIndicator(Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
         } else {
-            Text(stringResource(R.string.contribute_to_goal), fontWeight = FontWeight.Bold, color = TextDark)
+            Text(stringResource(R.string.contribute_to_goal), style = MaterialTheme.typography.titleSmall)
         }
     }
 }

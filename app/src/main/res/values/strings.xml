@@ -340,4 +340,13 @@
     <string name="send_another_feedback">Send another note</string>
     <string name="feedback_privacy_title">A quick privacy reminder</string>
     <string name="feedback_privacy_description">Your message and any optional contact details are securely delivered through Sentry. Please don’t include passwords, bank account numbers, receipt images, or other sensitive financial information.</string>
+    <string name="cash_flow_empty">No income or expenses in this period yet.</string>
+    <string name="recent_transactions_empty">No transactions yet</string>
+    <string name="recent_transactions_empty_subtitle">Transactions you add will show up here.</string>
+    <string name="wallet_picker_title">Choose a wallet</string>
+    <string name="wallets_guest_prompt">Log in to create wallets and track your balance.</string>
+    <string name="type_lend">Lend</string>
+    <string name="type_borrow">Borrow</string>
+    <string name="close">Close</string>
+    <string name="date_and_time">Date &amp; time</string>
 </resources>

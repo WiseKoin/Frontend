@@ -75,7 +75,7 @@ internal fun SwipeableDebtItem(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(20.dp))
-                    .background(PrimaryRed)
+                    .background(MaterialTheme.colorScheme.error)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -83,7 +83,7 @@ internal fun SwipeableDebtItem(
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = stringResource(R.string.delete_debt),
-                        tint = Color.White
+                        tint = OnAccent
                     )
                 }
             }
@@ -120,7 +120,7 @@ fun DebtCardItem(
             .neomorphicBox(cornerRadius = 18.dp)
             .clickable(role = Role.Button, onClick = onEdit),
         shape = RoundedCornerShape(18.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Row(
             modifier = Modifier
@@ -146,7 +146,7 @@ fun DebtCardItem(
                         Icons.Default.ArrowDownward
                     },
                     contentDescription = null,
-                    tint = if (isLent) MintDark else PrimaryRed,
+                    tint = if (isLent) MintDark else ExpenseRed,
                     modifier = Modifier.size(20.dp)
                 )
             }
@@ -167,7 +167,7 @@ fun DebtCardItem(
                 Text(
                     text = dueDateText,
                     fontSize = 12.sp,
-                    color = if (isOverdue) PrimaryRed else TextLight,
+                    color = if (isOverdue) MaterialTheme.colorScheme.error else TextLight,
                     maxLines = 1
                 )
 
@@ -222,27 +222,20 @@ fun DebtCardItem(
                         }
                     }
                 } else {
-                    Button(
+                    FilledTonalButton(
                         onClick = onPaid,
-                        modifier = Modifier.height(32.dp),
-                        shape = RoundedCornerShape(9.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp),
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MintDark
-                        )
+                        modifier = Modifier.heightIn(min = 36.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp)
                     ) {
                         Icon(
                             Icons.Default.CheckCircle,
                             contentDescription = null,
-                            tint = TextDark,
-                            modifier = Modifier.size(13.dp)
+                            modifier = Modifier.size(16.dp)
                         )
-                        Spacer(Modifier.width(4.dp))
+                        Spacer(Modifier.width(6.dp))
                         Text(
                             text = stringResource(R.string.paid),
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = TextDark
+                            style = MaterialTheme.typography.labelLarge
                         )
                     }
                 }
@@ -298,7 +291,7 @@ internal fun EditDebtDialog(
                             enabled = !isSubmitting,
                             modifier = Modifier.weight(1f),
                             colors = ButtonDefaults.outlinedButtonColors(
-                                containerColor = if (type == option) MintDark.copy(alpha = 0.25f) else Color.Transparent
+                                containerColor = if (type == option) MaterialTheme.colorScheme.primaryContainer else Color.Transparent
                             )
                         ) {
                             Text(
@@ -519,7 +512,7 @@ internal fun RepayDebtDialog(
                 if (isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = Color.White,
+                        color = OnAccent,
                         strokeWidth = 2.dp
                     )
                 } else {

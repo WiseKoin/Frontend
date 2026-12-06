@@ -312,13 +312,13 @@ fun ConfirmReceiptScreen(
             shape = RoundedCornerShape(27.dp),
             colors = ButtonDefaults.buttonColors(
                 containerColor = PrimaryRed,
-                contentColor = Color.White
+                contentColor = OnAccent
             ),
             elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
             enabled = !uiState.isSubmitting
         ) {
             if (uiState.isSubmitting) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OnAccent)
             } else {
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -328,13 +328,13 @@ fun ConfirmReceiptScreen(
                     text = stringResource(R.string.confirm_save),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = Color.White
+                    color = OnAccent
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Icon(
                     imageVector = Icons.Outlined.CheckCircle,
                     contentDescription = null,
-                    tint = Color.White,
+                    tint = OnAccent,
                     modifier = Modifier.size(20.dp)
                 )
             }

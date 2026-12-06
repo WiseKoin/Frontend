@@ -11,7 +11,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.outlined.AccountBalance
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.outlined.CreditCard
+import androidx.compose.material.icons.outlined.Payments
+import androidx.compose.material.icons.outlined.PhoneAndroid
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -19,7 +23,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
@@ -43,7 +51,8 @@ fun OverviewScreen(
     onNavigateToAddTransaction: () -> Unit,
     onSeeAllTransactions: () -> Unit,
     onNotificationsClick: () -> Unit = {},
-    onProfileClick: () -> Unit = {}
+    onProfileClick: () -> Unit = {},
+    onLoginRequired: () -> Unit = onProfileClick
 ) {
     val currencyCode = LocalCurrencyCode.current
     val state by walletViewModel.uiState.collectAsStateWithLifecycle()
@@ -94,7 +103,7 @@ fun OverviewScreen(
         containerColor = CandyBg,
         topBar = {
             Column(
-                modifier = Modifier.padding(16.dp)
+                modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)
             ) {
                 AppTopBar(
                     onNotificationClick = onNotificationsClick,
@@ -105,20 +114,30 @@ fun OverviewScreen(
     ) { padding ->
         LazyColumn(
             modifier = Modifier
-                .background(color = CandyBg)
                 .fillMaxSize()
-                .padding(padding)
-                .padding(horizontal = 20.dp),
+                .padding(padding),
+            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 4.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             item {
-                WalletOverviewSection(
-                    wallets = if (isLoggedIn) state.wallets else emptyList(),
-                    isLoading = isLoggedIn && state.isLoading,
-                    canAddWallet = isLoggedIn,
-                    onAddWallet = { showCreateWalletDialog = true },
-                    onWalletClick = { selectedWallet = it }
-                )
+                Column {
+                    Text(
+                        text = if (isLoggedIn) {
+                            stringResource(R.string.welcome_back)
+                        } else {
+                            stringResource(R.string.hello)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextLight
+                    )
+                    Text(
+                        text = if (isLoggedIn) userName else stringResource(R.string.guest),
+                        style = MaterialTheme.typography.headlineSmall,
+                        color = TextDark,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
 
             state.error?.let { message ->
@@ -140,19 +159,28 @@ fun OverviewScreen(
                     onClick = onNavigateToAddTransaction,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(58.dp),
-                    shape = RoundedCornerShape(20.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
+                        .height(56.dp),
+                    shape = MaterialTheme.shapes.large
                 ) {
-                    Icon(Icons.Default.Add, contentDescription = null, tint = Color.White)
+                    Icon(Icons.Default.Add, contentDescription = null)
                     Spacer(Modifier.width(8.dp))
                     Text(
                         stringResource(R.string.add_transaction),
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 16.sp
+                        style = MaterialTheme.typography.titleMedium
                     )
                 }
+            }
+
+            item {
+                WalletOverviewSection(
+                    wallets = if (isLoggedIn) state.wallets else emptyList(),
+                    isLoading = isLoggedIn && state.isLoading,
+                    isLoggedIn = isLoggedIn,
+                    onAddWallet = {
+                        if (isLoggedIn) showCreateWalletDialog = true else onLoginRequired()
+                    },
+                    onWalletClick = { selectedWallet = it }
+                )
             }
 
             item {
@@ -164,10 +192,6 @@ fun OverviewScreen(
                     transactions = displayTransactions,
                     onSeeAll = onSeeAllTransactions
                 )
-            }
-
-            item {
-                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -208,7 +232,7 @@ fun OverviewScreen(
 private fun WalletOverviewSection(
     wallets: List<WalletResponseDto>,
     isLoading: Boolean,
-    canAddWallet: Boolean,
+    isLoggedIn: Boolean,
     onAddWallet: () -> Unit,
     onWalletClick: (WalletResponseDto) -> Unit
 ) {
@@ -221,22 +245,17 @@ private fun WalletOverviewSection(
         ) {
             Text(
                 text = stringResource(R.string.wallets_title),
-                modifier = Modifier.weight(1f),
-                fontSize = 18.sp,
-                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .weight(1f)
+                    .semantics { heading() },
+                style = MaterialTheme.typography.titleLarge,
                 color = TextDark
             )
             Spacer(Modifier.width(12.dp))
-            Button(
+            FilledTonalButton(
                 onClick = onAddWallet,
-                enabled = canAddWallet,
                 modifier = Modifier.heightIn(min = 48.dp),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MintDark,
-                    contentColor = TextDark
-                ),
-                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp)
+                contentPadding = PaddingValues(start = 12.dp, end = 16.dp)
             ) {
                 Icon(
                     Icons.Default.Add,
@@ -244,7 +263,7 @@ private fun WalletOverviewSection(
                     modifier = Modifier.size(18.dp)
                 )
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.add_wallet), fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.add_wallet))
             }
         }
         when {
@@ -252,59 +271,106 @@ private fun WalletOverviewSection(
                 modifier = Modifier.fillMaxWidth().height(92.dp),
                 contentAlignment = Alignment.Center
             ) {
-                CircularProgressIndicator(modifier = Modifier.size(24.dp), color = BrandGreenDark)
+                CircularProgressIndicator(modifier = Modifier.size(24.dp))
             }
-            wallets.isEmpty() -> Text(
-                text = stringResource(R.string.wallets_empty),
-                fontSize = 13.sp,
-                color = TextLight
-            )
-            else -> LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                items(wallets, key = { it.id }) { wallet ->
-                    Card(
+            wallets.isEmpty() -> WiseKoinCard(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = onAddWallet
+            ) {
+                Row(
+                    modifier = Modifier.padding(16.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Box(
                         modifier = Modifier
-                            .width(190.dp)
-                            .clickable(role = Role.Button) { onWalletClick(wallet) },
-                        shape = RoundedCornerShape(20.dp),
-                        colors = CardDefaults.cardColors(containerColor = CandyBg),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+                            .size(40.dp)
+                            .clip(MaterialTheme.shapes.small)
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            Icons.Outlined.AccountBalanceWallet,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        )
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    Text(
+                        text = if (isLoggedIn) {
+                            stringResource(R.string.wallets_empty)
+                        } else {
+                            stringResource(R.string.wallets_guest_prompt)
+                        },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = TextLight,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+            else -> LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                contentPadding = PaddingValues(vertical = 2.dp)
+            ) {
+                items(wallets, key = { it.id }) { wallet ->
+                    WiseKoinCard(
+                        modifier = Modifier.width(200.dp),
+                        onClick = { onWalletClick(wallet) }
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
-                                Icon(
-                                    Icons.Outlined.AccountBalanceWallet,
-                                    contentDescription = null,
-                                    tint = BrandGreenDark,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    wallet.name,
-                                    modifier = Modifier.weight(1f),
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = TextDark,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
+                                Box(
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .clip(MaterialTheme.shapes.small)
+                                        .background(MaterialTheme.colorScheme.primaryContainer),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        walletTypeIcon(wallet.type),
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.size(20.dp)
+                                    )
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        wallet.name,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        color = TextDark,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                    Text(
+                                        stringResource(walletTypeLabel(wallet.type)),
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = TextLight,
+                                        maxLines = 1
+                                    )
+                                }
                             }
                             Text(
                                 wallet.balance.formatCurrency(currencyCode),
-                                fontSize = 17.sp,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleLarge,
                                 color = TextDark,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
+                                maxLines = 2
                             )
-                            Text(wallet.type, fontSize = 11.sp, color = TextLight)
                         }
                     }
                 }
             }
         }
     }
+}
+
+private fun walletTypeIcon(type: String) = when (type) {
+    "BANK" -> Icons.Outlined.AccountBalance
+    "E_WALLET" -> Icons.Outlined.PhoneAndroid
+    "CREDIT_CARD" -> Icons.Outlined.CreditCard
+    else -> Icons.Outlined.Payments
 }
 
 @Composable
@@ -334,7 +400,7 @@ private fun WalletDetailsDialog(
                 if (confirmDelete) {
                     Text(
                         stringResource(R.string.delete_wallet_confirmation, wallet.name),
-                        color = PrimaryRed,
+                        color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -346,12 +412,12 @@ private fun WalletDetailsDialog(
                     if (confirmDelete) onDelete() else confirmDelete = true
                 },
                 enabled = !isDeleting,
-                colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
+                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
             ) {
                 if (isDeleting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = Color.White,
+                        color = OnAccent,
                         strokeWidth = 2.dp
                     )
                 } else {
@@ -415,11 +481,22 @@ private fun OverviewCreateWalletDialog(
                             Button(
                                 onClick = { selectedType = type },
                                 enabled = !isSubmitting,
-                                modifier = Modifier.weight(1f).heightIn(min = 48.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .semantics { this.selected = selected },
                                 shape = RoundedCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
-                                    containerColor = if (selected) MintDark else CandyBg,
-                                    contentColor = if (selected) Color.White else TextDark
+                                    containerColor = if (selected) {
+                                        MaterialTheme.colorScheme.primary
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceContainerHighest
+                                    },
+                                    contentColor = if (selected) {
+                                        MaterialTheme.colorScheme.onPrimary
+                                    } else {
+                                        MaterialTheme.colorScheme.onSurface
+                                    }
                                 ),
                                 contentPadding = PaddingValues(horizontal = 6.dp)
                             ) {
@@ -488,7 +565,7 @@ private fun OverviewCreateWalletDialog(
                 if (isSubmitting) {
                     CircularProgressIndicator(
                         modifier = Modifier.size(18.dp),
-                        color = Color.White,
+                        color = OnAccent,
                         strokeWidth = 2.dp
                     )
                 } else {

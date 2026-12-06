@@ -100,7 +100,7 @@ fun DebtManagementScreen(
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (isLentTab) PrimaryRed else Color.Transparent,
-                        contentColor = if (isLentTab) Color.White else TextLight
+                        contentColor = if (isLentTab) OnAccent else TextLight
                     )
                 ) {
                     Text(stringResource(R.string.money_lent), fontWeight = FontWeight.Bold)
@@ -111,7 +111,7 @@ fun DebtManagementScreen(
                     shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = if (!isLentTab) PrimaryRed else Color.Transparent,
-                        contentColor = if (!isLentTab) Color.White else TextLight
+                        contentColor = if (!isLentTab) OnAccent else TextLight
                     )
                 ) {
                     Text(stringResource(R.string.money_borrowed), fontWeight = FontWeight.Bold)
@@ -137,7 +137,7 @@ fun DebtManagementScreen(
                     .fillMaxWidth()
                     .neomorphicBox(cornerRadius = 24.dp),
                 shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = CandyBg)
+                colors = CardDefaults.cardColors(containerColor = CardSurface)
             ) {
                 Row(
                     modifier = Modifier
@@ -157,14 +157,14 @@ fun DebtManagementScreen(
                             total.formatCurrency(currencyCode),
                             fontSize = 26.sp,
                             fontWeight = FontWeight.Black,
-                            color = if (isLentTab) MintDark else PrimaryRed
+                            color = if (isLentTab) MintDark else ExpenseRed
                         )
                     }
 
                     FloatingActionButton(
                         onClick = { onAddDebt(if (isLentTab) "Lend" else "Borrow") },
                         containerColor = PrimaryRed,
-                        contentColor = Color.White,
+                        contentColor = OnAccent,
                         modifier = Modifier.size(44.dp)
                     ) {
                         Icon(Icons.Default.Add, contentDescription = stringResource(R.string.add_debt_entry))
@@ -304,12 +304,12 @@ fun DebtManagementScreen(
                         }
                     },
                     enabled = state.deletingDebtId == null,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (state.deletingDebtId == debt.id) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = Color.White,
+                            color = OnAccent,
                             strokeWidth = 2.dp
                         )
                     } else {

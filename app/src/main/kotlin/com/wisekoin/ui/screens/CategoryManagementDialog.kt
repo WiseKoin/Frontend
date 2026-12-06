@@ -1,5 +1,6 @@
 package com.wisekoin.ui.screens
 
+import com.wisekoin.ui.theme.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -15,6 +16,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -93,16 +95,16 @@ internal fun CategoryManagementDialog(
                             Icon(
                                 getIconForCategory(option),
                                 contentDescription = option,
-                                tint = if (selected) Color.White else TextDark
+                                tint = if (selected) OnAccent else TextDark
                             )
                         }
                     }
                 }
-                errorMessage?.let { Text(it, color = PrimaryRed) }
+                errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 if (confirmDelete) {
                     Text(
                         stringResource(R.string.delete_category_confirmation, category.name),
-                        color = PrimaryRed
+                        color = MaterialTheme.colorScheme.error
                     )
                 }
             }
@@ -112,7 +114,7 @@ internal fun CategoryManagementDialog(
                 TextButton(
                     onClick = { if (confirmDelete) onDelete() else confirmDelete = true },
                     enabled = !isSubmitting,
-                    colors = ButtonDefaults.textButtonColors(contentColor = PrimaryRed)
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) {
                     Icon(Icons.Default.Delete, contentDescription = null)
                     Spacer(Modifier.width(4.dp))

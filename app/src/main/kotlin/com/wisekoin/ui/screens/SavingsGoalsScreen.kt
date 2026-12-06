@@ -85,7 +85,7 @@ fun SavingsGoalsScreen(
                 ) {
                     Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.add_goal), fontWeight = FontWeight.Bold, color = Color.White)
+                    Text(stringResource(R.string.add_goal), fontWeight = FontWeight.Bold, color = OnAccent)
                 }
             }
         }
@@ -153,12 +153,12 @@ fun SavingsGoalsScreen(
                         goalViewModel.deleteGoal(goal.id) { goalPendingDeletion = null }
                     },
                     enabled = uiState.deletingGoalId == null,
-                    colors = ButtonDefaults.buttonColors(containerColor = PrimaryRed)
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error)
                 ) {
                     if (uiState.deletingGoalId == goal.id) {
                         CircularProgressIndicator(
                             modifier = Modifier.size(18.dp),
-                            color = Color.White,
+                            color = OnAccent,
                             strokeWidth = 2.dp
                         )
                     } else {
@@ -202,7 +202,7 @@ private fun SwipeableGoalItem(
                 modifier = Modifier
                     .fillMaxSize()
                     .clip(RoundedCornerShape(24.dp))
-                    .background(PrimaryRed)
+                    .background(MaterialTheme.colorScheme.error)
                     .padding(horizontal = 14.dp),
                 contentAlignment = Alignment.CenterStart
             ) {
@@ -210,7 +210,7 @@ private fun SwipeableGoalItem(
                     Icon(
                         Icons.Default.Delete,
                         contentDescription = stringResource(com.wisekoin.R.string.delete_goal),
-                        tint = Color.White
+                        tint = MaterialTheme.colorScheme.onError
                     )
                 }
             }
@@ -228,21 +228,21 @@ private fun TotalSavedBanner(totalSaved: BigDecimal) {
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 32.dp),
         shape = RoundedCornerShape(32.dp),
-        colors = CardDefaults.cardColors(containerColor = PrimaryRed)
+        colors = CardDefaults.cardColors(containerColor = WiseKoinTheme.heroContainer)
     ) {
         Column(modifier = Modifier.padding(24.dp)) {
-            Text(stringResource(R.string.total_amount_saved).uppercase(), color = Color.White.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.total_amount_saved).uppercase(), color = WiseKoinTheme.onHero.copy(alpha = 0.8f), fontSize = 12.sp, fontWeight = FontWeight.Bold)
             Text(
                 totalSaved.formatSavingsCurrency(currencyCode),
-                color = Color.White,
+                color = WiseKoinTheme.onHero,
                 fontSize = 32.sp,
                 fontWeight = FontWeight.Black
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.AutoMirrored.Filled.TrendingUp, contentDescription = null, tint = Color.White)
+                Icon(Icons.AutoMirrored.Filled.TrendingUp, contentDescription = null, tint = WiseKoinTheme.onHero)
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.across_savings_goals), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                Text(stringResource(R.string.across_savings_goals), color = WiseKoinTheme.onHero, fontSize = 13.sp, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -253,17 +253,17 @@ private fun ErrorBanner(message: String, onRetry: () -> Unit) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.errorContainer)
     ) {
         Column(
             modifier = Modifier.padding(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Text(stringResource(R.string.goals_load_failed), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = PrimaryRed)
-            Text(message, fontSize = 12.sp, color = TextLight)
+            Text(stringResource(R.string.goals_load_failed), fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
+            Text(message, fontSize = 12.sp, color = MaterialTheme.colorScheme.onErrorContainer)
             Spacer(Modifier.height(8.dp))
             TextButton(onClick = onRetry) {
-                Text(stringResource(R.string.retry), fontWeight = FontWeight.Bold, color = PrimaryRed)
+                Text(stringResource(R.string.retry), fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onErrorContainer)
             }
         }
     }
@@ -276,7 +276,7 @@ private fun EmptyGoalsBanner(onAddNewGoal: () -> Unit) {
             .fillMaxWidth()
             .neomorphicBox(cornerRadius = 24.dp),
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Column(
             modifier = Modifier
@@ -315,7 +315,7 @@ private fun EmptyGoalsBanner(onAddNewGoal: () -> Unit) {
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.create_goal), fontWeight = FontWeight.Bold, color = Color.White)
+                Text(stringResource(R.string.create_goal), fontWeight = FontWeight.Bold, color = OnAccent)
             }
         }
     }
@@ -333,7 +333,7 @@ fun GoalCardItem(
             .neomorphicBox(cornerRadius = 24.dp)
             .clickable(role = Role.Button) { onClick() },
         shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = CandyBg)
+        colors = CardDefaults.cardColors(containerColor = CardSurface)
     ) {
         Column(modifier = Modifier.padding(20.dp)) {
             Row(
@@ -405,17 +405,18 @@ fun GoalCardItem(
                     .height(10.dp)
                     .clip(RoundedCornerShape(5.dp)),
                 color = goal.goalColor(),
-                trackColor = Color(0xFFE2E8F0)
+                trackColor = MaterialTheme.colorScheme.surfaceContainerHighest
             )
         }
     }
 }
 
+@Composable
 private fun GoalResponseDto.goalColor(): Color {
     return when ((id % 3).toInt()) {
-        0 -> PeachDark
-        1 -> MintDark
-        else -> LavenderDark
+        0 -> WiseKoinTheme.palette.savings
+        1 -> MaterialTheme.colorScheme.primary
+        else -> MaterialTheme.colorScheme.secondary
     }
 }
 

@@ -10,7 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.wisekoin.di.AppContainer
 import com.wisekoin.navigation.WiseKoinApp
-import com.wisekoin.ui.theme.CandyNeomorphicTheme
+import com.wisekoin.ui.theme.WiseKoinTheme
 
 class MainActivity : ComponentActivity() {
     private var bankNotificationCandidateId by mutableStateOf<String?>(null)
@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
         val container = AppContainer(applicationContext)
         enableEdgeToEdge()
         setContent {
-            CandyNeomorphicTheme {
+            WiseKoinTheme {
                 WiseKoinApp(
                     container = container,
                     notificationCandidateId = bankNotificationCandidateId,

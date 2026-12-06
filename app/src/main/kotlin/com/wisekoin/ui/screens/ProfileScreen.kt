@@ -15,6 +15,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Email
+import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.automirrored.filled.HelpCenter
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.CurrencyExchange
@@ -101,15 +105,10 @@ fun ProfileScreen(
             Box(
                 modifier = Modifier
                     .size(128.dp)
-                    .neomorphicCircle(
-                        shadowColor = Color(0x66A58BFF),
-                        lightColor = Color.White.copy(0.8f),
-                        offset = 6.dp,
-                        blur = 6.dp
-                    )
-                    .border(4.dp, Color.White.copy(alpha = 0.6f), CircleShape)
+                    .neomorphicCircle(blur = 8.dp)
+                    .border(4.dp, CardSurface, CircleShape)
                     .clip(CircleShape)
-                    .background(Color.White)
+                    .background(CardSurface)
             ) {
                 AsyncImage(
                     model = ImageRequest.Builder(LocalContext.current)
@@ -122,15 +121,15 @@ fun ProfileScreen(
                 )
             }
 
-            // Edit floating button
-            Box(
+            // Edit floating button (only signed-in users have a profile to update)
+            if (uiState.isLoggedIn) Box(
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
                     .size(48.dp)
                     .neomorphicCardShadow(CircleShape, elevation = 4.dp)
                     .clip(CircleShape)
                     .background(WiseKoinTheme.colors.PrimaryContainer)
-                    .border(2.dp, Color.White.copy(alpha = 0.8f), CircleShape)
+                    .border(2.dp, CardSurface, CircleShape)
                     .clickable(role = Role.Button) {
                         galleryLauncher.launch(
                             PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
@@ -200,7 +199,7 @@ fun ProfileScreen(
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 24.dp)
+                .padding(horizontal = 4.dp)
         ) {
             Text(
                 text = stringResource(R.string.preferences),
@@ -233,7 +232,7 @@ fun ProfileScreen(
                         .width(with(density) { anchorWidth.toDp() })
                         .border(
                             width = 1.dp,
-                            color = Color.White.copy(alpha = 0.8f),
+                            color = OnAccent.copy(alpha = 0.8f),
                             shape = RoundedCornerShape(18.dp)
                         )
                 ) {
@@ -242,12 +241,12 @@ fun ProfileScreen(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Edit,
+                                    imageVector = Icons.Outlined.Person,
                                     contentDescription = null,
-                                    tint = WiseKoinTheme.colors.Primary,
-                                    modifier = Modifier.size(18.dp)
+                                    tint = WiseKoinTheme.colors.OnSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(stringResource(R.string.username), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         },
@@ -270,19 +269,18 @@ fun ProfileScreen(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.NotificationsActive,
+                                    imageVector = Icons.Outlined.Email,
                                     contentDescription = null,
-                                    tint = Color(0xFF666000),
-                                    modifier = Modifier.size(18.dp)
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(stringResource(R.string.email), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         },
-                        onClick = {
-                            showAccountMenu = false
-                            Toast.makeText(context, "Email change not supported", Toast.LENGTH_SHORT).show()
-                        }
+                        // Email changes are not supported by the API, so the row is shown
+                        // as read-only instead of pretending to be actionable.
+                        enabled = false,
+                        onClick = {}
                     )
 
                     // Thanh ngang ngăn cách 2
@@ -297,12 +295,12 @@ fun ProfileScreen(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.Login,
+                                    imageVector = Icons.Outlined.Lock,
                                     contentDescription = null,
-                                    tint = PrimaryRed,
-                                    modifier = Modifier.size(18.dp)
+                                    tint = WiseKoinTheme.colors.OnSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(stringResource(R.string.password), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         },
@@ -324,12 +322,12 @@ fun ProfileScreen(
                         text = {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Icon(
-                                    imageVector = Icons.Default.ManageAccounts,
+                                    imageVector = Icons.Outlined.Phone,
                                     contentDescription = null,
-                                    tint = Color(0xFF235347),
-                                    modifier = Modifier.size(18.dp)
+                                    tint = WiseKoinTheme.colors.OnSurfaceVariant,
+                                    modifier = Modifier.size(20.dp)
                                 )
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Text(stringResource(R.string.phone), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                             }
                         },
@@ -367,7 +365,7 @@ fun ProfileScreen(
                 PreferenceItem(
                     title = "Bank notification",
                     icon = Icons.Default.NotificationsActive,
-                    iconTint = Color(0xFF666000),
+                    iconTint = WiseKoinTheme.palette.savings,
                     onClick = onNotificationsClick
                 )
                 Spacer(modifier = Modifier.height(16.dp))
@@ -390,10 +388,10 @@ fun ProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 4.dp)
                     .neomorphicBox(cornerRadius = 24.dp, elevation = 6.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
+                    .border(2.dp, OnAccent.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = WiseKoinTheme.colors.Surface,
@@ -426,14 +424,14 @@ fun ProfileScreen(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(56.dp)
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = 4.dp)
                     .neomorphicBox(cornerRadius = 24.dp, elevation = 6.dp)
                     .clip(RoundedCornerShape(24.dp))
-                    .border(2.dp, Color.White.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
+                    .border(2.dp, OnAccent.copy(alpha = 0.8f), RoundedCornerShape(24.dp)),
                 shape = RoundedCornerShape(24.dp),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = PrimaryRed,
-                    contentColor = Color.White
+                    contentColor = OnAccent
                 ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 0.dp)
             ) {
@@ -444,7 +442,7 @@ fun ProfileScreen(
                     Icon(
                         imageVector = Icons.Default.Login,
                         contentDescription = stringResource(R.string.log_in),
-                        tint = Color.White,
+                        tint = OnAccent,
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
@@ -452,7 +450,7 @@ fun ProfileScreen(
                         text = stringResource(R.string.log_in),
                         fontSize = 17.sp,
                         fontWeight = FontWeight.Bold,
-                        color = Color.White
+                        color = OnAccent
                     )
                 }
             }
@@ -537,7 +535,7 @@ fun ProfileScreen(
                         shape = RoundedCornerShape(20.dp),
                         colors = ButtonDefaults.buttonColors(containerColor = WiseKoinTheme.colors.Primary)
                     ) {
-                        Text(stringResource(R.string.save), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                        Text(stringResource(R.string.save), color = OnAccent, fontSize = 14.sp, fontWeight = FontWeight.Medium)
                     }
                 }
             }

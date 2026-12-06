@@ -167,7 +167,7 @@ fun VoiceRecordingScreen(
                         .fillMaxWidth()
                         .neomorphicBox(cornerRadius = 24.dp),
                     shape = RoundedCornerShape(24.dp),
-                    colors = CardDefaults.cardColors(containerColor = CandyBg)
+                    colors = CardDefaults.cardColors(containerColor = CardSurface)
                 ) {
                     Column(
                         modifier = Modifier.padding(20.dp),
@@ -248,8 +248,8 @@ fun VoiceRecordingScreen(
                                 onClick = { voiceViewModel.updateType("EXPENSE") },
                                 label = { Text(stringResource(R.string.expense), fontWeight = FontWeight.Bold) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = PrimaryRed,
-                                    selectedLabelColor = Color.White,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     containerColor = CandyBg,
                                     labelColor = TextLight
                                 ),
@@ -260,8 +260,8 @@ fun VoiceRecordingScreen(
                                 onClick = { voiceViewModel.updateType("INCOME") },
                                 label = { Text(stringResource(R.string.income), fontWeight = FontWeight.Bold) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = MintDark,
-                                    selectedLabelColor = TextDark,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     containerColor = CandyBg,
                                     labelColor = TextLight
                                 ),
@@ -272,8 +272,8 @@ fun VoiceRecordingScreen(
                                 onClick = { voiceViewModel.updateType("TRANSFER") },
                                 label = { Text(stringResource(R.string.transfer), fontWeight = FontWeight.Bold) },
                                 colors = FilterChipDefaults.filterChipColors(
-                                    selectedContainerColor = LemonDark,
-                                    selectedLabelColor = TextDark,
+                                    selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                    selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                     containerColor = CandyBg,
                                     labelColor = TextLight
                                 ),
@@ -344,7 +344,7 @@ fun VoiceRecordingScreen(
                                             label = { Text(cat.name, fontSize = 12.sp) },
                                             colors = FilterChipDefaults.filterChipColors(
                                                 selectedContainerColor = PeachDark,
-                                                selectedLabelColor = Color.White,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 containerColor = CandyBg,
                                                 labelColor = TextDark
                                             ),
@@ -381,8 +381,8 @@ fun VoiceRecordingScreen(
                                             },
                                             label = { Text(wallet.name, fontSize = 12.sp) },
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = LemonDark,
-                                                selectedLabelColor = TextDark,
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 containerColor = CandyBg,
                                                 labelColor = TextDark
                                             ),
@@ -417,8 +417,8 @@ fun VoiceRecordingScreen(
                                             onClick = { selectedDestinationWalletId = wallet.id },
                                             label = { Text(wallet.name, fontSize = 12.sp) },
                                             colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = LemonDark,
-                                                selectedLabelColor = TextDark,
+                                                selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                                                selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 containerColor = CandyBg,
                                                 labelColor = TextDark
                                             ),
@@ -483,7 +483,7 @@ fun VoiceRecordingScreen(
                             enabled = !uiState.isSubmitting
                         ) {
                             if (uiState.isSubmitting) {
-                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OnAccent)
                             } else {
                                 Text(
                                     if (uiState.currentTransactionIndex + 1 < uiState.transactions.size) {
@@ -548,7 +548,7 @@ fun VoiceRecordingScreen(
                     Icon(
                         imageVector = if (uiState.isRecording) Icons.Default.Stop else Icons.Default.Mic,
                         contentDescription = stringResource(R.string.microphone),
-                        tint = if (uiState.isRecording) Color.White else PrimaryRed,
+                        tint = if (uiState.isRecording) OnAccent else PrimaryRed,
                         modifier = Modifier.size(56.dp)
                     )
                 }
@@ -768,7 +768,7 @@ private fun CreateGoalContent(
             modifier = Modifier
                 .fillMaxWidth()
                 .neomorphicBox(cornerRadius = 22.dp)
-                .background(CandyBg, RoundedCornerShape(22.dp))
+                .background(CardSurface, RoundedCornerShape(22.dp))
                 .clickable(role = Role.Button) { onDeadlineClick() }
                 .padding(horizontal = 16.dp, vertical = 14.dp)
         ) {
@@ -795,7 +795,7 @@ private fun CreateGoalContent(
             enabled = !isSubmitting
         ) {
             if (isSubmitting) {
-                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = Color.White)
+                CircularProgressIndicator(modifier = Modifier.size(20.dp), color = OnAccent)
             } else {
                 Text(stringResource(R.string.create_goal), fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }

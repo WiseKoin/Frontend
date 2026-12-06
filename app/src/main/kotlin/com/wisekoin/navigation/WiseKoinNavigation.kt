@@ -163,6 +163,12 @@ fun WiseKoinApp(
         )
     ) {
         Scaffold(
+            // The camera screen is always dark; match it behind the status bar.
+            containerColor = if (currentRoute == Screen.ScanReceipt.route) {
+                com.wisekoin.ui.theme.DarkBg
+            } else {
+                androidx.compose.material3.MaterialTheme.colorScheme.background
+            },
             bottomBar = {
                 if (showBottomBar) {
                     WiseKoinBottomBar(

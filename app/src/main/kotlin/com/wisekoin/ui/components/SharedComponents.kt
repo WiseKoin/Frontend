@@ -59,7 +59,12 @@ data class Transaction(
     val amount: String,
     val isExpense: Boolean,
     val time: String,
-    val iconBgColor: Color
+    val iconBgColor: Color,
+    /** Raw values for editing; only plain income/expense entries are editable. */
+    val rawAmount: BigDecimal? = null,
+    val note: String? = null,
+    val editable: Boolean = false,
+    val walletName: String = ""
 )
 
 data class DailyExpense(
@@ -666,7 +671,11 @@ private fun chartHeightRatio(amount: BigDecimal, maxAmount: BigDecimal): Float =
     }
 
 @Composable
-fun RecentTransactionsSection(transactions: List<Transaction>, onSeeAll: () -> Unit) {
+fun RecentTransactionsSection(
+    transactions: List<Transaction>,
+    onSeeAll: () -> Unit,
+    onTransactionClick: ((Transaction) -> Unit)? = null
+) {
     Column {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -697,7 +706,11 @@ fun RecentTransactionsSection(transactions: List<Transaction>, onSeeAll: () -> U
             WiseKoinCard(modifier = Modifier.fillMaxWidth()) {
                 Column(modifier = Modifier.padding(vertical = 6.dp)) {
                     transactions.forEachIndexed { index, transaction ->
-                        TransactionListRow(transaction)
+                        TransactionListRow(
+                            transaction,
+                            onClick = onTransactionClick?.takeIf { transaction.editable }
+                                ?.let { handler -> { handler(transaction) } }
+                        )
                         if (index < transactions.lastIndex) {
                             HorizontalDivider(
                                 modifier = Modifier.padding(start = 72.dp, end = 16.dp),
@@ -713,9 +726,9 @@ fun RecentTransactionsSection(transactions: List<Transaction>, onSeeAll: () -> U
 
 /** Standalone transaction card used by full transaction lists. */
 @Composable
-fun TransactionRowItem(transaction: Transaction) {
+fun TransactionRowItem(transaction: Transaction, onClick: (() -> Unit)? = null) {
     WiseKoinCard(modifier = Modifier.fillMaxWidth()) {
-        TransactionListRow(transaction)
+        TransactionListRow(transaction, onClick = onClick?.takeIf { transaction.editable })
     }
 }
 
@@ -724,14 +737,20 @@ fun TransactionRowItem(transaction: Transaction) {
  * space first so the figure a user is looking for stays fully readable at large text sizes.
  */
 @Composable
-fun TransactionListRow(transaction: Transaction) {
+fun TransactionListRow(transaction: Transaction, onClick: (() -> Unit)? = null) {
     val palette = WiseKoinTheme.palette
     val accent = if (transaction.isExpense) palette.expense else palette.income
     val container = if (transaction.isExpense) palette.expenseContainer else palette.incomeContainer
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .semantics(mergeDescendants = true) {}
+            .then(
+                if (onClick != null) {
+                    Modifier.clickable(role = Role.Button, onClick = onClick)
+                } else {
+                    Modifier.semantics(mergeDescendants = true) {}
+                }
+            )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

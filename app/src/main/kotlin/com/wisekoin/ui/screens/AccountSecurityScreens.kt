@@ -455,8 +455,4 @@ private fun SecurityScaffold(
 }
 
 private fun isStrongPassword(password: String): Boolean =
-    password.length in 8..128 &&
-        password.any(Char::isUpperCase) &&
-        password.any(Char::isLowerCase) &&
-        password.any(Char::isDigit) &&
-        password.any { !it.isLetterOrDigit() && !it.isWhitespace() }
+    com.wisekoin.util.CredentialRules.isStrongPassword(password)

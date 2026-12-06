@@ -58,6 +58,7 @@ fun OverviewScreen(
     val state by walletViewModel.uiState.collectAsStateWithLifecycle()
     var showCreateWalletDialog by rememberSaveable { mutableStateOf(false) }
     var selectedWallet by remember { mutableStateOf<WalletResponseDto?>(null) }
+    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
 
     LaunchedEffect(isLoggedIn) {
         if (isLoggedIn) {
@@ -77,11 +78,13 @@ fun OverviewScreen(
         state.currentMonthExpense.formatCurrency(currencyCode)
     else BigDecimal.ZERO.formatCurrency(currencyCode)
 
+    val transferLabel = stringResource(R.string.transfer)
+    val savingsGoalLabel = stringResource(R.string.savings_goal)
     val displayTransactions = if (isLoggedIn) {
         state.recentTransactions.map { tx ->
             val categoryLabel = tx.category?.name
-                ?: tx.goal?.let { "Savings goal" }
-                ?: "Transfer"
+                ?: tx.goal?.let { savingsGoalLabel }
+                ?: transferLabel
             val isExpense = tx.type != "INCOME"
             Transaction(
                 id = tx.id.toString(),
@@ -94,7 +97,11 @@ fun OverviewScreen(
                 },
                 isExpense = isExpense,
                 time = TransactionTime.formatDisplayDate(tx.transactionDate),
-                iconBgColor = if (isExpense) PeachDark else MintDark
+                iconBgColor = if (isExpense) PeachDark else MintDark,
+                rawAmount = tx.amount,
+                note = tx.note,
+                editable = tx.category != null && tx.goal == null && tx.debt == null && tx.type in setOf("INCOME", "EXPENSE"),
+                walletName = tx.wallet.name
             )
         }
     } else emptyList()
@@ -190,7 +197,8 @@ fun OverviewScreen(
             item {
                 RecentTransactionsSection(
                     transactions = displayTransactions,
-                    onSeeAll = onSeeAllTransactions
+                    onSeeAll = onSeeAllTransactions,
+                    onTransactionClick = { selectedTransaction = it }
                 )
             }
         }
@@ -207,6 +215,29 @@ fun OverviewScreen(
             onCreate = { name, type, balance ->
                 walletViewModel.createWallet(name, type, balance) {
                     showCreateWalletDialog = false
+                }
+            }
+        )
+    }
+
+    selectedTransaction?.let { transaction ->
+        TransactionDetailsSheet(
+            transaction = transaction,
+            walletName = transaction.walletName,
+            isSaving = state.mutatingTransactionId == transaction.id.toLongOrNull(),
+            errorMessage = state.transactionMutationError,
+            onDismiss = {
+                walletViewModel.clearTransactionMutationError()
+                selectedTransaction = null
+            },
+            onSave = { amount, note ->
+                walletViewModel.updateTransaction(transaction.id.toLong(), amount, note) {
+                    selectedTransaction = null
+                }
+            },
+            onDelete = {
+                walletViewModel.deleteTransaction(transaction.id.toLong()) {
+                    selectedTransaction = null
                 }
             }
         )

@@ -74,6 +74,7 @@ fun ExpensesScreen(
 ) {
     val currencyCode = LocalCurrencyCode.current
     val state by walletViewModel.uiState.collectAsStateWithLifecycle()
+    var selectedTransaction by remember { mutableStateOf<Transaction?>(null) }
     val categoryUiState by categoryViewModel.uiState.collectAsStateWithLifecycle()
 
     var selectedPeriod by remember { mutableStateOf(TransactionReportPeriod.ALL_TIME) }
@@ -112,16 +113,22 @@ fun ExpensesScreen(
         }
     }
 
+    val transferLabel = stringResource(R.string.transfer)
+    val savingsGoalLabel = stringResource(R.string.savings_goal)
     val expensesList = reportTransactions.filter { it.isDisplayedExpense() }
         .map { tx ->
             Transaction(
                 id = tx.id.toString(),
-                title = tx.note ?: tx.category?.name ?: tx.goal?.name ?: "Transfer",
-                category = tx.category?.name ?: tx.goal?.let { "Savings goal" } ?: "Transfer",
+                title = tx.note ?: tx.category?.name ?: tx.goal?.name ?: transferLabel,
+                category = tx.category?.name ?: tx.goal?.let { savingsGoalLabel } ?: transferLabel,
                 amount = "-${tx.amount.formatCurrencyValue(currencyCode)} $currencyCode",
                 isExpense = true,
                 time = TransactionTime.formatDisplayDate(tx.transactionDate),
-                iconBgColor = PeachDark
+                iconBgColor = PeachDark,
+                rawAmount = tx.amount,
+                note = tx.note,
+                editable = tx.category != null && tx.goal == null && tx.debt == null && tx.type in setOf("INCOME", "EXPENSE"),
+                walletName = tx.wallet.name
             )
         }
 
@@ -247,12 +254,35 @@ fun ExpensesScreen(
         }
 
         items(filteredList, key = { it.id }) { item ->
-            TransactionRowItem(item)
+            TransactionRowItem(item, onClick = { selectedTransaction = item })
             Spacer(modifier = Modifier.height(4.dp))
         }
 
         item {
             Spacer(modifier = Modifier.height(16.dp))
         }
+    }
+
+    selectedTransaction?.let { transaction ->
+        TransactionDetailsSheet(
+            transaction = transaction,
+            walletName = transaction.walletName,
+            isSaving = state.mutatingTransactionId == transaction.id.toLongOrNull(),
+            errorMessage = state.transactionMutationError,
+            onDismiss = {
+                walletViewModel.clearTransactionMutationError()
+                selectedTransaction = null
+            },
+            onSave = { amount, note ->
+                walletViewModel.updateTransaction(transaction.id.toLong(), amount, note) {
+                    selectedTransaction = null
+                }
+            },
+            onDelete = {
+                walletViewModel.deleteTransaction(transaction.id.toLong()) {
+                    selectedTransaction = null
+                }
+            }
+        )
     }
 }

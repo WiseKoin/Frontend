@@ -420,12 +420,15 @@ private fun GoalResponseDto.goalColor(): Color {
     }
 }
 
+@Composable
 fun GoalResponseDto.deadlineText(): String {
-    val d = deadline ?: return "Ongoing"
+    val d = deadline ?: return stringResource(R.string.goal_no_deadline)
     return try {
         val date = java.time.LocalDate.parse(d)
-        "${date.month.name.lowercase().replaceFirstChar { it.uppercaseChar() }} ${date.year}"
-    } catch (e: Exception) {
+        date.format(
+            java.time.format.DateTimeFormatter.ofPattern("LLLL yyyy", java.util.Locale.getDefault())
+        ).replaceFirstChar { it.titlecase(java.util.Locale.getDefault()) }
+    } catch (e: java.time.format.DateTimeParseException) {
         d
     }
 }

@@ -1,7 +1,6 @@
 package com.wisekoin.ui.screens
 
 import com.wisekoin.ui.theme.*
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -217,6 +216,12 @@ fun RegisterScreen(
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password, imeAction = ImeAction.Next),
                     modifier = Modifier.fillMaxWidth()
                 )
+                Text(
+                    text = stringResource(R.string.password_requirements),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WiseKoinTheme.colors.OnSurfaceVariant,
+                    modifier = Modifier.padding(start = 16.dp, top = 6.dp, end = 8.dp)
+                )
 
                 Spacer(modifier = Modifier.height(14.dp))
 
@@ -251,7 +256,7 @@ fun RegisterScreen(
                             password = password,
                             phone = phone,
                             onSuccess = onRegisterSuccess,
-                            onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+                            onError = {} // shown inline from uiState
                         )
                     }),
                     modifier = Modifier.fillMaxWidth()

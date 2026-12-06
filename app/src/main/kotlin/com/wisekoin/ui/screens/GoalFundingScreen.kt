@@ -1,5 +1,7 @@
 package com.wisekoin.ui.screens
 
+import androidx.compose.material.icons.outlined.DeleteOutline
+
 import com.wisekoin.ui.theme.*
 import android.widget.Toast
 import androidx.compose.foundation.background
@@ -143,6 +145,55 @@ fun GoalFundingScreen(
         )
     }
 
+    var showDeleteDialog by rememberSaveable { mutableStateOf(false) }
+    if (showDeleteDialog && goal != null) {
+        val isDeleting = goalState.deletingGoalId == goal.id
+        AlertDialog(
+            onDismissRequest = { if (!isDeleting) showDeleteDialog = false },
+            icon = { Icon(Icons.Outlined.DeleteOutline, contentDescription = null) },
+            title = { Text(stringResource(R.string.delete_goal)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.delete_goal_confirmation,
+                        goal.name,
+                        goal.currentAmount.formatCurrency(currencyCode)
+                    )
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        goalViewModel.deleteGoal(goal.id) {
+                            showDeleteDialog = false
+                            onClose()
+                        }
+                    },
+                    enabled = !isDeleting,
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError
+                    )
+                ) {
+                    if (isDeleting) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            color = MaterialTheme.colorScheme.onError,
+                            strokeWidth = 2.dp
+                        )
+                    } else {
+                        Text(stringResource(R.string.delete))
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteDialog = false }, enabled = !isDeleting) {
+                    Text(stringResource(R.string.cancel))
+                }
+            }
+        )
+    }
+
     Scaffold(
         containerColor = CandyBg,
         topBar = {
@@ -154,6 +205,20 @@ fun GoalFundingScreen(
                             Icons.AutoMirrored.Filled.ArrowBack,
                             contentDescription = stringResource(R.string.back)
                         )
+                    }
+                },
+                actions = {
+                    if (goal != null) {
+                        IconButton(
+                            onClick = { showDeleteDialog = true },
+                            enabled = goalState.deletingGoalId == null
+                        ) {
+                            Icon(
+                                Icons.Outlined.DeleteOutline,
+                                contentDescription = stringResource(R.string.delete_goal),
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        }
                     }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(containerColor = CandyBg)

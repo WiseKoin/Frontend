@@ -12,6 +12,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.CheckCircle
@@ -244,6 +246,7 @@ fun DebtCardItem(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EditDebtDialog(
     debt: DebtResponse,
@@ -265,6 +268,7 @@ internal fun EditDebtDialog(
         )
     }
     var dueDate by rememberSaveable(debt.id) { mutableStateOf(debt.dueDate.orEmpty()) }
+    var showDueDatePicker by rememberSaveable { mutableStateOf(false) }
     var note by rememberSaveable(debt.id) { mutableStateOf(debt.note.orEmpty()) }
     var validationMessage by rememberSaveable(debt.id) { mutableStateOf<Int?>(null) }
 
@@ -321,14 +325,63 @@ internal fun EditDebtDialog(
                     ),
                     modifier = Modifier.fillMaxWidth()
                 )
+                // Read-only field: the date is chosen with a picker instead of typed text.
                 OutlinedTextField(
-                    value = dueDate,
-                    onValueChange = { dueDate = it.take(10); validationMessage = null },
+                    value = dueDate.takeIf(String::isNotBlank)?.let { raw ->
+                        runCatching {
+                            java.time.LocalDate.parse(raw).format(
+                                DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM)
+                            )
+                        }.getOrDefault(raw)
+                    }.orEmpty(),
+                    onValueChange = {},
+                    readOnly = true,
                     label = { Text(stringResource(R.string.due_date_optional)) },
+                    placeholder = { Text(stringResource(R.string.no_due_date)) },
                     singleLine = true,
                     enabled = !isSubmitting,
+                    trailingIcon = {
+                        Row {
+                            if (dueDate.isNotBlank()) {
+                                IconButton(onClick = { dueDate = ""; validationMessage = null }) {
+                                    Icon(Icons.Default.Clear, contentDescription = stringResource(R.string.clear_due_date))
+                                }
+                            }
+                            IconButton(onClick = { showDueDatePicker = true }) {
+                                Icon(Icons.Default.CalendarMonth, contentDescription = stringResource(R.string.pick_date))
+                            }
+                        }
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
+                if (showDueDatePicker) {
+                    val pickerState = rememberDatePickerState(
+                        initialSelectedDateMillis = dueDate.takeIf(String::isNotBlank)?.let { raw ->
+                            runCatching {
+                                java.time.LocalDate.parse(raw).toEpochDay() * 86_400_000L
+                            }.getOrNull()
+                        }
+                    )
+                    DatePickerDialog(
+                        onDismissRequest = { showDueDatePicker = false },
+                        confirmButton = {
+                            TextButton(onClick = {
+                                pickerState.selectedDateMillis?.let { millis ->
+                                    dueDate = java.time.LocalDate.ofEpochDay(millis / 86_400_000L).toString()
+                                    validationMessage = null
+                                }
+                                showDueDatePicker = false
+                            }) { Text(stringResource(R.string.ok)) }
+                        },
+                        dismissButton = {
+                            TextButton(onClick = { showDueDatePicker = false }) {
+                                Text(stringResource(R.string.cancel))
+                            }
+                        }
+                    ) {
+                        DatePicker(state = pickerState)
+                    }
+                }
                 OutlinedTextField(
                     value = note,
                     onValueChange = { note = it },

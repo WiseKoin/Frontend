@@ -1,7 +1,6 @@
 package com.wisekoin.ui.screens
 
 import com.wisekoin.ui.theme.*
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -188,7 +187,7 @@ fun LoginScreen(
                         keyboardActions = KeyboardActions(onDone = {
                             viewModel.login(
                                 onSuccess = onLoginSuccess,
-                                onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+                                onError = {} // shown inline from uiState
                             )
                         }),
                         modifier = Modifier.fillMaxWidth()
@@ -230,7 +229,7 @@ fun LoginScreen(
                         onClick = {
                             viewModel.login(
                                 onSuccess = onLoginSuccess,
-                                onError = { msg -> Toast.makeText(context, msg, Toast.LENGTH_SHORT).show() }
+                                onError = {} // shown inline from uiState
                             )
                         },
                         enabled = !uiState.isLoading,

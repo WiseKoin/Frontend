@@ -645,10 +645,34 @@ internal fun CommonTransactionFields(
     note: String,
     onNoteChange: (String) -> Unit,
     onWalletSelect: (Long, String) -> Unit,
-    onCreateWallet: () -> Unit
+    onCreateWallet: () -> Unit,
+    isDebt: Boolean = false
 ) {
     var showWalletPicker by remember { mutableStateOf(false) }
-    SelectorItemRow(
+    if (isDebt) {
+        // Recording a debt does not move money, so wallet and time pickers would be ignored.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(MaterialTheme.shapes.medium)
+                .background(MaterialTheme.colorScheme.secondaryContainer)
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(Modifier.width(10.dp))
+            Text(
+                stringResource(R.string.debt_entry_info),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSecondaryContainer
+            )
+        }
+    } else SelectorItemRow(
         icon = Icons.Outlined.AccountBalanceWallet,
         iconBgColor = MintDark.copy(alpha = 0.35f),
         iconColor = BrandGreenDark,
@@ -675,7 +699,7 @@ internal fun CommonTransactionFields(
             }
         )
     }
-    SelectorItemRow(
+    if (!isDebt) SelectorItemRow(
         icon = Icons.Outlined.CalendarToday,
         iconBgColor = LavenderDark.copy(alpha = 0.2f),
         iconColor = LavenderDark,

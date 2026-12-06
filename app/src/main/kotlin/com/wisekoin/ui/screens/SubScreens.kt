@@ -1,5 +1,11 @@
 package com.wisekoin.ui.screens
 
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import com.wisekoin.ui.components.PermissionRationale
+import com.wisekoin.ui.components.openAppSettings
+
 import com.wisekoin.ui.components.NetworkErrorBanner
 import com.wisekoin.ui.components.LocalCurrencyCode
 import com.wisekoin.ui.components.formatAmount
@@ -76,15 +82,21 @@ fun VoiceRecordingScreen(
         )
     }
 
+    var audioPermissionDenied by rememberSaveable { mutableStateOf(false) }
     val permissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
     ) { isGranted ->
         hasAudioPermission = isGranted
+        audioPermissionDenied = !isGranted
         if (isGranted) {
             voiceViewModel.startRecording(context)
-        } else {
-            Toast.makeText(context, "Microphone access is required for voice input.", Toast.LENGTH_SHORT).show()
         }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
+        val granted = ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+            PackageManager.PERMISSION_GRANTED
+        hasAudioPermission = granted
+        if (granted) audioPermissionDenied = false
     }
 
     var selectedWalletId by remember { mutableStateOf<Long?>(null) }
@@ -467,7 +479,7 @@ fun VoiceRecordingScreen(
                                     selectedDestinationWalletId = selectedDestinationWalletId,
                                     isLoggedIn = authUiState.isLoggedIn,
                                     onSuccess = {
-                                        Toast.makeText(context, "Transaction saved successfully!", Toast.LENGTH_SHORT).show()
+                                        Toast.makeText(context, R.string.transaction_saved, Toast.LENGTH_SHORT).show()
                                         onConfirmSuccess()
                                     },
                                     onFailure = { err ->
@@ -514,6 +526,16 @@ fun VoiceRecordingScreen(
                 // ==========================================
                 // RECORDING / IDLE / PROCESSING STATE
                 // ==========================================
+                if (audioPermissionDenied && !hasAudioPermission) {
+                    PermissionRationale(
+                        icon = Icons.Default.MicOff,
+                        title = stringResource(R.string.microphone_permission_title),
+                        message = stringResource(R.string.microphone_permission_message),
+                        onTryAgain = { permissionLauncher.launch(Manifest.permission.RECORD_AUDIO) },
+                        onOpenSettings = { context.openAppSettings() }
+                    )
+                    return@Column
+                }
                 val infiniteTransition = rememberInfiniteTransition(label = "pulse")
                 val pulseScale by infiniteTransition.animateFloat(
                     initialValue = 1.0f,
@@ -643,11 +665,21 @@ fun CreateGoalScreen(
     val context = LocalContext.current
     val uiState by goalViewModel.uiState.collectAsStateWithLifecycle()
 
-    var goalName by remember { mutableStateOf("") }
-    var targetAmount by remember { mutableStateOf("") }
+    var goalName by rememberSaveable { mutableStateOf("") }
+    var targetAmount by rememberSaveable { mutableStateOf("") }
+    var goalError by rememberSaveable { mutableStateOf<String?>(null) }
     var deadlineMillis by remember { mutableStateOf<Long?>(null) }
     var showDatePicker by remember { mutableStateOf(false) }
-    val datePickerState = rememberDatePickerState()
+    // A savings deadline can only be today or later.
+    val todayStartMillis = remember { LocalDate.now().toEpochDay() * 86_400_000L }
+    val datePickerState = rememberDatePickerState(
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean = utcTimeMillis >= todayStartMillis
+            override fun isSelectableYear(year: Int): Boolean = year >= LocalDate.now().year
+        }
+    )
+    val goalTitleRequired = stringResource(R.string.goal_title_required)
+    val goalAmountInvalid = stringResource(R.string.goal_amount_invalid)
 
     Scaffold(
         containerColor = CandyBg,
@@ -666,20 +698,21 @@ fun CreateGoalScreen(
         CreateGoalContent(
             padding = padding,
             goalName = goalName,
-            onGoalNameChange = { goalName = it },
+            onGoalNameChange = { goalName = it; goalError = null },
             targetAmount = targetAmount,
-            onTargetAmountChange = { targetAmount = it },
+            onTargetAmountChange = { targetAmount = it; goalError = null },
+            errorMessage = goalError,
             deadlineText = deadlineMillis.formatDeadline(),
             onDeadlineClick = { showDatePicker = true },
             isSubmitting = uiState.isCreating,
             onSubmit = {
                 if (goalName.isBlank()) {
-                    Toast.makeText(context, "Please enter a goal title.", Toast.LENGTH_SHORT).show()
+                    goalError = goalTitleRequired
                     return@CreateGoalContent
                 }
                 val parsedAmount = MoneyFormatter.parse(targetAmount, currencyCode)
                 if (parsedAmount == null || parsedAmount <= BigDecimal.ZERO) {
-                    Toast.makeText(context, "Please enter a valid target amount.", Toast.LENGTH_SHORT).show()
+                    goalError = goalAmountInvalid
                     return@CreateGoalContent
                 }
                 goalViewModel.createGoal(
@@ -689,9 +722,7 @@ fun CreateGoalScreen(
                     onSuccess = {
                         onGoalCreated()
                     },
-                    onError = { errorMsg ->
-                        Toast.makeText(context, errorMsg, Toast.LENGTH_LONG).show()
-                    }
+                    onError = { errorMsg -> goalError = errorMsg }
                 )
             }
         )
@@ -729,7 +760,8 @@ private fun CreateGoalContent(
     deadlineText: String,
     onDeadlineClick: () -> Unit,
     isSubmitting: Boolean,
-    onSubmit: () -> Unit
+    onSubmit: () -> Unit,
+    errorMessage: String? = null
 ) {
     val currencyCode = LocalCurrencyCode.current
     Column(
@@ -785,6 +817,10 @@ private fun CreateGoalContent(
             }
         }
         Spacer(Modifier.weight(1f))
+        if (errorMessage != null) {
+            FormErrorCard(errorMessage)
+            Spacer(Modifier.height(12.dp))
+        }
         Button(
             onClick = onSubmit,
             modifier = Modifier
@@ -803,12 +839,9 @@ private fun CreateGoalContent(
     }
 }
 
+@Composable
 private fun Long?.formatDeadline(): String {
-    if (this == null) return "No deadline (optional)"
-    return try {
-        LocalDate.ofEpochDay(this / 86400000)
-            .format(DateTimeFormatter.ofPattern("MMM d, yyyy"))
-    } catch (e: Exception) {
-        "No deadline (optional)"
-    }
+    if (this == null) return stringResource(R.string.no_deadline_optional)
+    return LocalDate.ofEpochDay(this / 86400000)
+        .format(DateTimeFormatter.ofLocalizedDate(java.time.format.FormatStyle.MEDIUM))
 }

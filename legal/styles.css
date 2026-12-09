@@ -128,21 +128,11 @@ a {
 }
 
 .brand-mark {
-  display: grid;
+  display: block;
   width: 34px;
   height: 34px;
-  place-items: center;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.65);
-}
-
-.brand-mark span {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--green);
-  box-shadow: 6px 0 0 -3px var(--coral);
+  flex: none;
+  filter: drop-shadow(0 3px 6px rgba(26, 48, 39, 0.18));
 }
 
 .primary-nav {

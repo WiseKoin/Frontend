@@ -2,6 +2,25 @@
 
 Jetpack Compose mobile application for the WiseKoin financial management platform.
 
+[![Latest release](https://img.shields.io/github/v/release/WiseKoin/Frontend?label=release&color=16684F)](https://github.com/WiseKoin/Frontend/releases/latest)
+[![Android CI](https://github.com/WiseKoin/Frontend/actions/workflows/ci.yml/badge.svg)](https://github.com/WiseKoin/Frontend/actions/workflows/ci.yml)
+[![Downloads](https://img.shields.io/github/downloads/WiseKoin/Frontend/total?label=downloads&color=16684F)](https://github.com/WiseKoin/Frontend/releases)
+[![License: MIT](https://img.shields.io/badge/license-MIT-16684F.svg)](LICENSE)
+![Android 7.0+](https://img.shields.io/badge/Android-7.0%2B-3DDC84?logo=android&logoColor=white)
+![Kotlin](https://img.shields.io/badge/Kotlin-2.1-7F52FF?logo=kotlin&logoColor=white)
+![Jetpack Compose](https://img.shields.io/badge/Jetpack%20Compose-Material%203-4285F4?logo=jetpackcompose&logoColor=white)
+
+## Download
+
+**[Download WiseKoin v1.0.1 (APK)](https://github.com/WiseKoin/Frontend/releases/download/v1.0.1/WiseKoin-v1.0.1.apk)** for Android 7.0 or later.
+See all versions and release notes on the [Releases page](https://github.com/WiseKoin/Frontend/releases), or visit the [website](https://wisekoin.pages.dev).
+
+1. Download the `.apk` on your phone and open it. If Android asks, allow installs from your browser or file manager.
+2. Optionally verify the file against `SHA256SUMS.txt` on the release page.
+3. Future versions install over this one and keep your account.
+
+The `.aab` file on the release page is for app stores and cannot be installed directly.
+
 ## Project Title
 
 **WiseKoin** — Financial Tracking and Planning Mobile Application
@@ -143,3 +162,7 @@ Or open in Android Studio and click **Run**.
 # Instrumented tests (requires connected device/emulator)
 ./gradlew connectedDebugAndroidTest
 ```
+
+## License
+
+WiseKoin is released under the [MIT License](LICENSE). Copyright (c) 2026 WiseKoin.
